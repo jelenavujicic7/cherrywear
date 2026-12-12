@@ -1,5 +1,7 @@
 ﻿import 'package:flutter/material.dart';
 
+import 'auth/login.dart';
+
 class ProfileScreen extends StatefulWidget {
   const ProfileScreen({super.key});
 
@@ -66,10 +68,28 @@ class _ProfileScreenState extends State<ProfileScreen>
             ),
             Center(
               child: ElevatedButton.icon(
-                onPressed: null,
+                onPressed: () {
+                  Navigator.of(context).push<void>(
+                    MaterialPageRoute<void>(
+                      builder: (_) => const LoginScreen(),
+                    ),
+                  );
+                },
                 icon: const Icon(Icons.login),
                 label: const Text('Prijavi se'),
               ),
+            ),
+            Wrap(
+              alignment: WrapAlignment.center,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              spacing: 4,
+              children: [
+                const Text('Nemate nalog?'),
+                const TextButton(
+                  onPressed: null,
+                  child: Text('Registruj se'),
+                ),
+              ],
             ),
           ],
         ),
