@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:image_picker/image_picker.dart';
 
 import '../../services/local_account_store.dart';
+import '../../widgets/auth/image_picker_widget.dart';
 
 class RegisterScreen extends StatefulWidget {
   const RegisterScreen({super.key});
@@ -19,6 +21,33 @@ class _RegisterScreenState extends State<RegisterScreen> {
   String _phone = '';
   bool _isSubmitting = false;
   String _repeatPassword = '';
+  XFile? _pickedImage;
+
+  Future<void> localImagePicker() async {
+    final imagePicker = ImagePicker();
+    final action = await imagePickerDialog(context);
+    if (!mounted || action == null) return;
+    if (action == PictureAction.remove) {
+      setState(() => _pickedImage = null);
+      return;
+    }
+    try {
+      final image = await imagePicker.pickImage(
+        source: action == PictureAction.camera
+            ? ImageSource.camera
+            : ImageSource.gallery,
+        maxWidth: 800,
+      );
+      if (mounted && image != null) setState(() => _pickedImage = image);
+    } on Exception {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Izbor slike nije uspeo. Proverite dozvole.'),
+        ),
+      );
+    }
+  }
 
   @override
   void dispose() {
@@ -110,11 +139,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
               Text('Kreirajte nalog', style: theme.textTheme.headlineSmall),
               const SizedBox(height: 24),
               Center(
-                child: CircleAvatar(
-                  radius: 40,
-                  backgroundColor: theme.colorScheme.primaryContainer,
-                  foregroundColor: theme.colorScheme.onPrimaryContainer,
-                  child: const Icon(Icons.person_outline, size: 40),
+                child: PickImageWidget(
+                  pickedImage: _pickedImage,
+                  function: localImagePicker,
                 ),
               ),
               const SizedBox(height: 24),

@@ -23,6 +23,20 @@ class _ProfileScreenState extends State<ProfileScreen>
     setState(() => _user = user);
   }
 
+  Future<void> _confirmLogout() async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Da li želite da se odjavite?'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Otkaži')),
+          TextButton(onPressed: () => Navigator.pop(context, true), child: const Text('Odjavi se')),
+        ],
+      ),
+    );
+    if (mounted && confirmed == true) setState(() => _user = null);
+  }
+
   @override
   bool get wantKeepAlive => true;
 
@@ -73,6 +87,16 @@ class _ProfileScreenState extends State<ProfileScreen>
                   const SizedBox(height: 5),
                   Text('Opšte', style: titleStyle),
                   const SizedBox(height: 10),
+                  if (user != null) ...[
+                    const CustomListTile(
+                      icon: Icons.shopping_bag_outlined,
+                      text: 'Sve porudžbine',
+                    ),
+                    const CustomListTile(
+                      icon: Icons.favorite_border,
+                      text: 'Favoriti',
+                    ),
+                  ],
                   const CustomListTile(
                     icon: Icons.history_rounded,
                     text: 'Nedavno pregledano',
@@ -92,7 +116,7 @@ class _ProfileScreenState extends State<ProfileScreen>
               child: ElevatedButton.icon(
                 onPressed: user == null
                     ? () => _openAuthScreen(const LoginScreen())
-                    : () => setState(() => _user = null),
+                    : _confirmLogout,
                 icon: Icon(user == null ? Icons.login : Icons.logout),
                 label: Text(user == null ? 'Prijavi se' : 'Odjavi se'),
               ),
