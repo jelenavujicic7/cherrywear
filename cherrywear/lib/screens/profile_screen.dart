@@ -1,6 +1,7 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
 
 import 'auth/login.dart';
+import 'auth/register.dart';
 
 class ProfileScreen extends StatefulWidget {
   const ProfileScreen({super.key});
@@ -11,6 +12,17 @@ class ProfileScreen extends StatefulWidget {
 
 class _ProfileScreenState extends State<ProfileScreen>
     with AutomaticKeepAliveClientMixin {
+  ({String name, String email})? _user;
+
+  Future<void> _openAuthScreen(Widget screen) async {
+    final user = await Navigator.of(context)
+        .push<({String name, String email})>(
+          MaterialPageRoute(builder: (_) => screen),
+        );
+    if (!mounted || user == null) return;
+    setState(() => _user = user);
+  }
+
   @override
   bool get wantKeepAlive => true;
 
@@ -18,6 +30,7 @@ class _ProfileScreenState extends State<ProfileScreen>
   Widget build(BuildContext context) {
     super.build(context);
     final theme = Theme.of(context);
+    final user = _user;
     final titleStyle = theme.textTheme.titleLarge?.copyWith(
       color: theme.colorScheme.primary,
     );
@@ -37,10 +50,19 @@ class _ProfileScreenState extends State<ProfileScreen>
             Padding(
               padding: const EdgeInsets.all(8.0),
               child: Text(
-                'Prijavite se da biste pristupili svom nalogu.',
+                user == null
+                    ? 'Prijavite se da biste pristupili svom nalogu.'
+                    : user.name.isEmpty
+                    ? user.email
+                    : user.name,
                 style: titleStyle,
               ),
             ),
+            if (user != null && user.name.isNotEmpty)
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 8),
+                child: Text(user.email),
+              ),
             const SizedBox(height: 15),
             Padding(
               padding: const EdgeInsets.all(14.0),
@@ -68,29 +90,26 @@ class _ProfileScreenState extends State<ProfileScreen>
             ),
             Center(
               child: ElevatedButton.icon(
-                onPressed: () {
-                  Navigator.of(context).push<void>(
-                    MaterialPageRoute<void>(
-                      builder: (_) => const LoginScreen(),
-                    ),
-                  );
-                },
-                icon: const Icon(Icons.login),
-                label: const Text('Prijavi se'),
+                onPressed: user == null
+                    ? () => _openAuthScreen(const LoginScreen())
+                    : () => setState(() => _user = null),
+                icon: Icon(user == null ? Icons.login : Icons.logout),
+                label: Text(user == null ? 'Prijavi se' : 'Odjavi se'),
               ),
             ),
-            Wrap(
-              alignment: WrapAlignment.center,
-              crossAxisAlignment: WrapCrossAlignment.center,
-              spacing: 4,
-              children: [
-                const Text('Nemate nalog?'),
-                const TextButton(
-                  onPressed: null,
-                  child: Text('Registruj se'),
-                ),
-              ],
-            ),
+            if (user == null)
+              Wrap(
+                alignment: WrapAlignment.center,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                spacing: 4,
+                children: [
+                  const Text('Nemate nalog?'),
+                  TextButton(
+                    onPressed: () => _openAuthScreen(const RegisterScreen()),
+                    child: const Text('Registruj se'),
+                  ),
+                ],
+              ),
           ],
         ),
       ),

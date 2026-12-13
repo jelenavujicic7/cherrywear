@@ -1,4 +1,6 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
+
+import '../../services/local_account_store.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -9,13 +11,34 @@ class LoginScreen extends StatefulWidget {
 
 class _LoginScreenState extends State<LoginScreen> {
   final _formKey = GlobalKey<FormState>();
+  String _email = '';
+  bool _isSubmitting = false;
 
-  void _submit() {
-    if (!_formKey.currentState!.validate()) return;
+  Future<void> _submit() async {
+    if (_isSubmitting || !_formKey.currentState!.validate()) return;
 
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Prijava još nije dostupna.')),
-    );
+    final email = _email;
+    setState(() => _isSubmitting = true);
+    try {
+      final name = await LocalAccountStore.findName(email);
+      if (!mounted || ModalRoute.of(context)?.isCurrent != true) return;
+      if (name == null) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Ovaj e-mail nije registrovan. Prvo se registrujte.'),
+          ),
+        );
+        return;
+      }
+      Navigator.of(context).pop((name: name, email: email));
+    } on Exception {
+      if (!mounted || ModalRoute.of(context)?.isCurrent != true) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Lokalni nalog nije moguće učitati.')),
+      );
+    } finally {
+      if (mounted) setState(() => _isSubmitting = false);
+    }
   }
 
   @override
@@ -28,13 +51,12 @@ class _LoginScreenState extends State<LoginScreen> {
           child: ListView(
             padding: const EdgeInsets.all(24),
             children: [
-              Center(
-                child: Image.asset('assets/user/logo.png', height: 96),
-              ),
+              Center(child: Image.asset('assets/user/logo.png', height: 96)),
               const SizedBox(height: 24),
               TextFormField(
                 decoration: const InputDecoration(labelText: 'E-mail'),
                 keyboardType: TextInputType.emailAddress,
+                onChanged: (value) => _email = value.trim(),
                 textInputAction: TextInputAction.next,
                 validator: (value) {
                   final email = value?.trim() ?? '';
@@ -57,7 +79,10 @@ class _LoginScreenState extends State<LoginScreen> {
                 },
               ),
               const SizedBox(height: 24),
-              FilledButton(onPressed: _submit, child: const Text('Prijavi se')),
+              FilledButton(
+                onPressed: _isSubmitting ? null : _submit,
+                child: const Text('Prijavi se'),
+              ),
             ],
           ),
         ),
