@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'cart_screen.dart';
 import 'home_screen.dart';
+import 'products_screen.dart';
 import 'profile_screen.dart';
 import 'search_screen.dart';
 
@@ -21,6 +22,7 @@ class _RootScreenState extends State<RootScreen> {
     super.initState();
     screens = const [
       HomeScreen(),
+      ProductsScreen(),
       SearchScreen(),
       CartScreen(),
       ProfileScreen(),
@@ -59,6 +61,11 @@ class _RootScreenState extends State<RootScreen> {
             selectedIcon: Icon(Icons.home_rounded),
             icon: Icon(Icons.home_outlined),
             label: 'Početna',
+          ),
+          NavigationDestination(
+            selectedIcon: Icon(Icons.grid_view_rounded),
+            icon: Icon(Icons.grid_view_outlined),
+            label: 'Proizvodi',
           ),
           NavigationDestination(
             selectedIcon: Icon(Icons.search_rounded),
