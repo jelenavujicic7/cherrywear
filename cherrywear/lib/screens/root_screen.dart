@@ -20,14 +20,19 @@ class _RootScreenState extends State<RootScreen> {
   @override
   void initState() {
     super.initState();
-    screens = const [
-      HomeScreen(),
-      ProductsScreen(),
-      SearchScreen(),
-      CartScreen(),
-      ProfileScreen(),
+    screens = [
+      HomeScreen(onShowProducts: () => _selectScreen(1)),
+      const ProductsScreen(),
+      const SearchScreen(),
+      const CartScreen(),
+      const ProfileScreen(),
     ];
     controller = PageController(initialPage: currentScreen);
+  }
+
+  void _selectScreen(int index) {
+    setState(() => currentScreen = index);
+    controller.jumpToPage(index);
   }
 
   @override
@@ -50,12 +55,7 @@ class _RootScreenState extends State<RootScreen> {
         indicatorColor: const Color(0xFFF7C5D3),
         elevation: 8,
         height: kBottomNavigationBarHeight,
-        onDestinationSelected: (index) {
-          setState(() {
-            currentScreen = index;
-          });
-          controller.jumpToPage(currentScreen);
-        },
+        onDestinationSelected: _selectScreen,
         destinations: const [
           NavigationDestination(
             selectedIcon: Icon(Icons.home_rounded),
