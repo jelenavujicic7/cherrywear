@@ -1,0 +1,267 @@
+import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+
+import '../../providers/products_provider.dart';
+import '../../widgets/products/product_widget.dart';
+
+class ProductDetailsScreen extends StatefulWidget {
+  static const routeName = '/ProductDetailsScreen';
+  const ProductDetailsScreen({super.key});
+  @override
+  State<ProductDetailsScreen> createState() => _ProductDetailsScreenState();
+}
+
+class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
+  final controller = PageController();
+  int current = 0;
+  @override
+  void dispose() {
+    controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final id = ModalRoute.of(context)!.settings.arguments as String;
+    final product = context.read<ProductsProvider>().findByProductId(id);
+    if (product == null) {
+      return Scaffold(
+        appBar: AppBar(),
+        body: const Center(child: Text('Proizvod nije pronađen')),
+      );
+    }
+    final images = product.images;
+    return Scaffold(
+      appBar: AppBar(title: Text(product.productTitle)),
+      body: SafeArea(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(16),
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 560),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(16),
+                    child: SizedBox(
+                      height: MediaQuery.sizeOf(context).height * 0.56,
+                      child: PageView.builder(
+                        controller: controller,
+                        itemCount: images.length,
+                        onPageChanged: (i) => setState(() => current = i),
+                        itemBuilder: (_, i) => Image.asset(
+                          images[i],
+                          fit: BoxFit.contain,
+                          semanticLabel:
+                              '${product.productTitle}, slika ${i + 1} od ${images.length}',
+                        ),
+                      ),
+                    ),
+                  ),
+                  if (images.length > 1)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 12),
+                      child: Wrap(
+                        alignment: WrapAlignment.center,
+                        spacing: 8,
+                        runSpacing: 8,
+                        children: [
+                          for (int i = 0; i < images.length; i++)
+                            Semantics(
+                              button: true,
+                              selected: i == current,
+                              label: 'Slika ${i + 1}',
+                              child: GestureDetector(
+                                onTap: () => controller.animateToPage(
+                                  i,
+                                  duration: const Duration(milliseconds: 250),
+                                  curve: Curves.easeOut,
+                                ),
+                                child: Container(
+                                  padding: const EdgeInsets.all(2),
+                                  decoration: BoxDecoration(
+                                    borderRadius: BorderRadius.circular(10),
+                                    border: Border.all(
+                                      width: 2,
+                                      color: i == current
+                                          ? Theme.of(context)
+                                                .colorScheme
+                                                .primary
+                                          : Colors.transparent,
+                                    ),
+                                  ),
+                                  child: ClipRRect(
+                                    borderRadius: BorderRadius.circular(6),
+                                    child: Image.asset(
+                                      images[i],
+                                      width: 48,
+                                      height: 60,
+                                      cacheWidth: 160,
+                                      fit: BoxFit.cover,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ),
+                        ],
+                      ),
+                    ),
+                  const SizedBox(height: 16),
+                  ProductSummary(product: product),
+                  if (product.productCategory == 'Futrole') ...[
+                    const Divider(height: 32),
+                    Text(
+                      'O futroli',
+                      style: Theme.of(context).textTheme.titleMedium,
+                    ),
+                    const SizedBox(height: 6),
+                    const Text(
+                      'Ova futrola od prave kože čuva tvoju omiljenu knjigu ili planer. '
+                      'Ako voliš da sve ima svoje mesto, u njoj ćeš lako držati na okupu i beleške i obeleživače. '
+                      'Lep je poklon za nekoga ko uživa u čitanju ili planiranju dana.',
+                      style: TextStyle(height: 1.5),
+                    ),
+                  ],
+                  _ProductOptions(
+                    id: id,
+                    isSet:
+                        product.productCategory ==
+                        ProductsProvider.setsCategory,
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _ProductOptions extends StatefulWidget {
+  const _ProductOptions({required this.id, required this.isSet});
+  final bool isSet;
+  final String id;
+
+  @override
+  State<_ProductOptions> createState() => _ProductOptionsState();
+}
+
+class _ProductOptionsState extends State<_ProductOptions> {
+  @override
+  Widget build(BuildContext context) {
+    final provider = context.read<ProductsProvider>();
+    final selection = provider.selectionFor(widget.id);
+    final theme = Theme.of(context);
+    final heading = theme.textTheme.titleMedium;
+    final primary = theme.colorScheme.primary;
+    void changeQuantity(int delta) => setState(() {
+      provider.updateSelection(widget.id, quantity: selection.quantity + delta);
+    });
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        if (widget.isSet) ...[
+          const Divider(height: 32),
+          Text('O kompletu', style: heading),
+          const SizedBox(height: 6),
+          const Text(
+            'Sportski top i helanke sa preklopom u struku čine ovaj dvodelni komplet. '
+            'Rastegljivi materijal Vita Zodiaco prati tvoje pokrete, od prvog čučnja do poslednjeg istezanja.',
+            style: TextStyle(height: 1.5),
+          ),
+          const SizedBox(height: 8),
+          const Text('Sastav: poliamid i elastan'),
+          const SizedBox(height: 20),
+          Text('Izaberi veličinu', style: heading),
+          const SizedBox(height: 8),
+          Wrap(
+            spacing: 12,
+            children: [
+              for (final size in ['S', 'M', 'L'])
+                ChoiceChip(
+                  shape: const CircleBorder(),
+                  padding: const EdgeInsets.all(12),
+                  showCheckmark: false,
+                  selectedColor: primary,
+                  selected: selection.size == size,
+                  label: Text(
+                    size,
+                    style: TextStyle(
+                      color: selection.size == size ? Colors.white : primary,
+                    ),
+                  ),
+                  onSelected: (_) => setState(() {
+                    provider.updateSelection(widget.id, size: size);
+                  }),
+                ),
+            ],
+          ),
+        ],
+        const SizedBox(height: 16),
+        Text('Količina', style: heading),
+        const SizedBox(height: 8),
+        Material(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(28),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              IconButton(
+                tooltip: 'Smanji količinu',
+                color: primary,
+                onPressed: selection.quantity > 1
+                    ? () => changeQuantity(-1)
+                    : null,
+                icon: const Icon(Icons.remove),
+              ),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 12),
+                child: Semantics(
+                  liveRegion: true,
+                  child: Text('${selection.quantity}', style: heading),
+                ),
+              ),
+              IconButton(
+                tooltip: 'Povećaj količinu',
+                color: primary,
+                onPressed: () => changeQuantity(1),
+                icon: const Icon(Icons.add),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 24),
+        SizedBox(
+          width: double.infinity,
+          child: FilledButton.icon(
+            onPressed: null,
+            style: FilledButton.styleFrom(
+              minimumSize: const Size(0, 48),
+              disabledBackgroundColor: primary,
+              disabledForegroundColor: Colors.white,
+            ),
+            icon: const Icon(Icons.shopping_bag_outlined),
+            label: const Text('Dodaj u korpu'),
+          ),
+        ),
+        const SizedBox(height: 10),
+        SizedBox(
+          width: double.infinity,
+          child: OutlinedButton.icon(
+            onPressed: null,
+            style: OutlinedButton.styleFrom(
+              minimumSize: const Size(0, 48),
+              disabledForegroundColor: primary,
+              side: BorderSide(color: primary),
+            ),
+            icon: const Icon(Icons.favorite_border),
+            label: const Text('Dodaj u favorite'),
+          ),
+        ),
+      ],
+    );
+  }
+}

@@ -36,6 +36,7 @@ dependencies:
   cupertino_icons: ^1.0.8
   shared_preferences: ^2.5.6
   image_picker: ^1.2.4
+  provider: ^6.1.5
 
 dev_dependencies:
   flutter_test:
@@ -62,6 +63,8 @@ flutter:
   assets:
     - assets/user/logo.png
     - assets/home/
+    - assets/products/helanke/
+    - assets/products/futrole/
 
   # To add assets to your application, add an assets section, like this:
   # assets:

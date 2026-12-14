@@ -1,5 +1,11 @@
 import 'package:flutter/material.dart';
+
 import 'screens/root_screen.dart';
+
+import 'package:provider/provider.dart';
+
+import 'providers/products_provider.dart';
+import 'screens/inner_screen/product_details.dart';
 
 void main() {
   runApp(const MyApp());
@@ -12,19 +18,25 @@ class MyApp extends StatelessWidget {
   Widget build(BuildContext context) {
     const cherry = Color(0xFF9B1738);
     const blush = Color(0xFFFFF0F3);
-    return MaterialApp(
-      title: 'Cherrywear',
-      debugShowCheckedModeBanner: false,
-      theme: ThemeData(
-        colorScheme: ColorScheme.fromSeed(
-          seedColor: cherry,
-          primary: cherry,
-          surface: blush,
+    return Provider(
+      create: (_) => ProductsProvider(),
+      child: MaterialApp(
+        routes: {
+          ProductDetailsScreen.routeName: (_) => const ProductDetailsScreen(),
+        },
+        title: 'Cherrywear',
+        debugShowCheckedModeBanner: false,
+        theme: ThemeData(
+          colorScheme: ColorScheme.fromSeed(
+            seedColor: cherry,
+            primary: cherry,
+            surface: blush,
+          ),
+          scaffoldBackgroundColor: blush,
+          useMaterial3: true,
         ),
-        scaffoldBackgroundColor: blush,
-        useMaterial3: true,
+        home: const RootScreen(),
       ),
-      home: const RootScreen(),
     );
   }
 }
