@@ -1,10 +1,12 @@
 import '../../widgets/require_login.dart';
+
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../providers/cart_provider.dart';
 import '../../providers/products_provider.dart';
 import '../../widgets/products/product_widget.dart';
+import '../../widgets/products/size_guide.dart';
 
 class ProductDetailsScreen extends StatefulWidget {
   static const routeName = '/ProductDetailsScreen';
@@ -179,7 +181,26 @@ class _ProductOptionsState extends State<_ProductOptions> {
           const SizedBox(height: 8),
           const Text('Sastav: poliamid i elastan'),
           const SizedBox(height: 20),
-          Text('Izaberi veličinu', style: heading),
+          Wrap(
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: 8,
+            children: [
+              Text('Izaberi veličinu', style: heading),
+              TextButton.icon(
+                icon: const Icon(Icons.straighten_rounded, size: 20),
+                label: const Text('Vodič za veličine'),
+                onPressed: () => showModalBottomSheet<void>(
+                  context: context,
+                  showDragHandle: true,
+                  isScrollControlled: true,
+                  useSafeArea: true,
+                  backgroundColor: theme.colorScheme.surface,
+                  builder: (_) => SizeGuide(selectedSize: selection.size),
+                ),
+              ),
+            ],
+          ),
           const SizedBox(height: 8),
           Wrap(
             spacing: 12,

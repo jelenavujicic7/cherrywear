@@ -1,3 +1,4 @@
+import 'package:cherrywear/providers/viewed_recently_provider.dart';
 import 'package:cherrywear/providers/cart_provider.dart';
 import 'package:cherrywear/providers/account_session.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -93,6 +94,39 @@ void main() {
     }
   });
 
+  testWidgets('Sortiranje po ceni u oba smera', (tester) async {
+    await tester.pumpWidget(
+      MultiProvider(
+        providers: [
+          ChangeNotifierProvider(create: (_) => AccountSession()),
+          Provider(create: (_) => ProductsProvider()),
+        ],
+        child: const MaterialApp(home: SearchScreen()),
+      ),
+    );
+    Future<void> sortBy(String label) async {
+      await tester.tap(find.text('Cena'));
+      await tester.pumpAndSettle();
+      expect(find.text('Podrazumevano'), findsNothing);
+      await tester.tap(find.text(label));
+      await tester.pumpAndSettle();
+    }
+
+    String firstId() => tester
+        .widget<ProductWidget>(find.byType(ProductWidget).first)
+        .productId;
+    await sortBy('Cena rastuće');
+    expect(firstId(), 'zebra');
+    await sortBy('Cena opadajuće');
+    expect(firstId(), 'sive');
+    await sortBy('Cena rastuće');
+    await tester.tap(find.text('Kompleti'));
+    await tester.pumpAndSettle();
+    expect(firstId(), 'sive');
+    await tester.tap(find.text('Sve'));
+    await tester.pumpAndSettle();
+    expect(firstId(), 'zebra');
+  });
   testWidgets('Pretraga po nazivu unutar kategorije', (tester) async {
     await tester.pumpWidget(
       ChangeNotifierProvider(
@@ -145,6 +179,7 @@ void main() {
         providers: [
           ChangeNotifierProvider.value(value: session),
           ChangeNotifierProvider.value(value: cart),
+          ChangeNotifierProvider(create: (_) => ViewedProdProvider(session)),
         ],
         child: Provider.value(
           value: provider,
@@ -176,6 +211,16 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.bySemanticsLabel('Sivi komplet, slika 2 od 4'), findsOneWidget);
     expect(find.textContaining('Vita Zodiaco'), findsOneWidget);
+    final guide = find.text('Vodič za veličine');
+    await tester.ensureVisible(guide);
+    await tester.pumpAndSettle();
+    await tester.tap(guide);
+    await tester.pumpAndSettle();
+    expect(find.text('Kukovi'), findsOneWidget);
+    expect(find.text('Kako da se izmeriš?'), findsOneWidget);
+    await tester.tap(find.byTooltip('Zatvori vodič'));
+    await tester.pumpAndSettle();
+    expect(find.text('Kukovi'), findsNothing);
     expect(find.text('4,5 (25 recenzija)'), findsOneWidget);
     expect(find.text('O futroli'), findsNothing);
     expect(find.text('Dodaj u korpu'), findsOneWidget);

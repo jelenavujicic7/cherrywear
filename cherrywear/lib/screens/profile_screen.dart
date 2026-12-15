@@ -8,6 +8,7 @@ import '../services/my_app_functions.dart';
 import 'auth/login.dart';
 import 'auth/register.dart';
 import 'inner_screen/wishlist.dart';
+import 'inner_screen/view_recently.dart';
 
 class ProfileScreen extends StatefulWidget {
   const ProfileScreen({super.key, required this.onShowProducts});
@@ -96,9 +97,16 @@ class _ProfileScreenState extends State<ProfileScreen>
                       },
                     ),
                   ],
-                  const CustomListTile(
+                  CustomListTile(
                     icon: Icons.history_rounded,
                     text: 'Nedavno pregledano',
+                    function: () async {
+                      final browse = await Navigator.pushNamed(
+                        context,
+                        ViewedRecentlyScreen.routeName,
+                      );
+                      if (mounted && browse == true) widget.onShowProducts();
+                    },
                   ),
                   const CustomListTile(
                     icon: Icons.location_on_outlined,

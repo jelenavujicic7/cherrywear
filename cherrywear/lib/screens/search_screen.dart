@@ -4,6 +4,8 @@ import 'package:provider/provider.dart';
 import '../providers/products_provider.dart';
 import '../widgets/products/product_widget.dart';
 
+enum _PriceSort { ascending, descending }
+
 class SearchScreen extends StatefulWidget {
   const SearchScreen({super.key});
   @override
@@ -13,6 +15,10 @@ class SearchScreen extends StatefulWidget {
 class _SearchScreenState extends State<SearchScreen> {
   final searchTextController = TextEditingController();
   String category = 'Sve';
+  _PriceSort? priceSort;
+
+  int _price(String value) =>
+      int.parse(value.replaceAll('.', '').replaceAll(' RSD', ''));
 
   @override
   void dispose() {
@@ -27,15 +33,53 @@ class _SearchScreenState extends State<SearchScreen> {
         ? provider.getProducts
         : provider.findByCategory(categoryName: category);
     final query = searchTextController.text.trim().toLowerCase();
-    final products = query.isEmpty
-        ? categoryProducts
-        : categoryProducts
-              .where(
-                (product) => product.productTitle.toLowerCase().contains(query),
-              )
-              .toList();
+    final products = categoryProducts
+        .where((product) => product.productTitle.toLowerCase().contains(query))
+        .toList();
+
+    if (priceSort != null) {
+      products.sort((a, b) {
+        final comparison = _price(a.productPrice)
+            .compareTo(_price(b.productPrice));
+        return priceSort == _PriceSort.ascending ? comparison : -comparison;
+      });
+    }
+
     return Scaffold(
-      appBar: AppBar(title: const Text('Pretraga')),
+      appBar: AppBar(
+        title: const Text('Pretraga'),
+        actions: [
+          PopupMenuButton<_PriceSort>(
+            tooltip: 'Sortiraj po ceni',
+            initialValue: priceSort,
+            onSelected: (value) => setState(() => priceSort = value),
+            itemBuilder: (_) => const [
+              PopupMenuItem(
+                value: _PriceSort.ascending,
+                child: Text('Cena rastuće'),
+              ),
+              PopupMenuItem(
+                value: _PriceSort.descending,
+                child: Text('Cena opadajuće'),
+              ),
+            ],
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+              child: Row(
+                children: [
+                  const Text('Cena'),
+                  const SizedBox(width: 4),
+                  Icon(switch (priceSort) {
+                    null => Icons.swap_vert_rounded,
+                    _PriceSort.ascending => Icons.arrow_upward_rounded,
+                    _PriceSort.descending => Icons.arrow_downward_rounded,
+                  }, color: Theme.of(context).colorScheme.primary),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
       body: SafeArea(
         child: Center(
           child: ConstrainedBox(
@@ -72,7 +116,7 @@ class _SearchScreenState extends State<SearchScreen> {
                   child: CustomScrollView(
                     keyboardDismissBehavior:
                         ScrollViewKeyboardDismissBehavior.onDrag,
-                    key: ValueKey((category, query)),
+                    key: ValueKey((category, query, priceSort)),
                     slivers: [
                       SliverPadding(
                         padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),

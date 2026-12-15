@@ -1,11 +1,11 @@
 import 'heart_btn.dart';
 
-
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../models/product_model.dart';
 import '../../providers/products_provider.dart';
+import '../../providers/viewed_recently_provider.dart';
 import '../../screens/inner_screen/product_details.dart';
 
 class ProductWidget extends StatelessWidget {
@@ -20,11 +20,16 @@ class ProductWidget extends StatelessWidget {
       borderRadius: BorderRadius.circular(16),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
-        onTap: () => Navigator.pushNamed(
-          context,
-          ProductDetailsScreen.routeName,
-          arguments: productId,
-        ),
+        onTap: () {
+          context.read<ViewedProdProvider>().addOrRemoveFromViewedProd(
+            productId: productId,
+          );
+          Navigator.pushNamed(
+            context,
+            ProductDetailsScreen.routeName,
+            arguments: productId,
+          );
+        },
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [

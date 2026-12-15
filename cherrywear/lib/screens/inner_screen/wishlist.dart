@@ -5,7 +5,7 @@ import '../../providers/account_session.dart';
 import '../../providers/wishlist_provider.dart';
 import '../../services/my_app_functions.dart';
 import '../../widgets/empty_bag.dart';
-import '../../widgets/products/product_widget.dart';
+import '../../widgets/products/product_grid.dart';
 
 class WishlistScreen extends StatelessWidget {
   static const routeName = '/WishlistScreen';
@@ -60,39 +60,8 @@ class WishlistScreen extends StatelessWidget {
                   buttonText: 'Pogledaj proizvode',
                   onPressed: () => Navigator.pop(context, true),
                 )
-              : SafeArea(
-                  child: Center(
-                    child: ConstrainedBox(
-                      constraints: const BoxConstraints(maxWidth: 640),
-                      child: LayoutBuilder(
-                        builder: (context, constraints) {
-                          final columns = constraints.maxWidth < 284 ? 1 : 2;
-                          final width =
-                              (constraints.maxWidth - 24 - 12 * (columns - 1)) /
-                              columns;
-                          return GridView.builder(
-                            padding: const EdgeInsets.all(12),
-                            gridDelegate:
-                                SliverGridDelegateWithFixedCrossAxisCount(
-                                  crossAxisCount: columns,
-                                  crossAxisSpacing: 12,
-                                  mainAxisSpacing: 12,
-                                  mainAxisExtent:
-                                      width * 1.35 +
-                                      100 *
-                                          MediaQuery.textScalerOf(context)
-                                              .scale(1),
-                                ),
-                            itemCount: items.length,
-                            itemBuilder: (_, index) => ProductWidget(
-                              key: ValueKey(items[index].productId),
-                              productId: items[index].productId,
-                            ),
-                          );
-                        },
-                      ),
-                    ),
-                  ),
+              : ProductGrid(
+                  productIds: items.map((item) => item.productId).toList(),
                 ),
         );
       },

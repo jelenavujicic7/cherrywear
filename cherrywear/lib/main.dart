@@ -10,6 +10,8 @@ import 'providers/cart_provider.dart';
 import 'providers/products_provider.dart';
 import 'screens/inner_screen/product_details.dart';
 import 'screens/inner_screen/wishlist.dart';
+import 'screens/inner_screen/view_recently.dart';
+import 'providers/viewed_recently_provider.dart';
 
 void main() {
   runApp(const MyApp());
@@ -27,11 +29,15 @@ class MyApp extends StatelessWidget {
         Provider(create: (_) => ProductsProvider()),
         ChangeNotifierProvider(create: (_) => AccountSession()),
         ChangeNotifierProvider(
+          create: (context) => ViewedProdProvider(context.read<AccountSession>()),
+        ),
+        ChangeNotifierProvider(
           create: (context) => CartProvider(context.read<AccountSession>()),
         ),
       ],
       child: MaterialApp(
         routes: {
+          ViewedRecentlyScreen.routeName: (_) => const ViewedRecentlyScreen(),
           WishlistScreen.routeName: (_) => const WishlistScreen(),
           ProductDetailsScreen.routeName: (_) => const ProductDetailsScreen(),
         },
