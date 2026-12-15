@@ -7,9 +7,12 @@ import 'package:flutter/material.dart';
 import '../services/my_app_functions.dart';
 import 'auth/login.dart';
 import 'auth/register.dart';
+import 'inner_screen/wishlist.dart';
 
 class ProfileScreen extends StatefulWidget {
-  const ProfileScreen({super.key});
+  const ProfileScreen({super.key, required this.onShowProducts});
+
+  final VoidCallback onShowProducts;
 
   @override
   State<ProfileScreen> createState() => _ProfileScreenState();
@@ -81,9 +84,16 @@ class _ProfileScreenState extends State<ProfileScreen>
                       icon: Icons.shopping_bag_outlined,
                       text: 'Sve porudžbine',
                     ),
-                    const CustomListTile(
+                    CustomListTile(
                       icon: Icons.favorite_border,
                       text: 'Favoriti',
+                      function: () async {
+                        final browse = await Navigator.pushNamed(
+                          context,
+                          WishlistScreen.routeName,
+                        );
+                        if (mounted && browse == true) widget.onShowProducts();
+                      },
                     ),
                   ],
                   const CustomListTile(

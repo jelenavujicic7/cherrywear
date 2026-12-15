@@ -14,11 +14,15 @@ class HeartButtonWidget extends StatelessWidget {
         context,
         'Da biste dodali proizvod u favorite, morate da se prijavite.',
       );
-      if (!loggedIn || !context.mounted || session.contains(productId)) {
+      if (!loggedIn ||
+          !context.mounted ||
+          session.wishlist.isProdinWishlist(productId: productId)) {
         return;
       }
     }
-    final saved = await session.toggle(productId);
+    final saved = await session.wishlist.addOrRemoveFromWishlist(
+      productId: productId,
+    );
     if (!saved && context.mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Nije moguće sačuvati favorite.')),
@@ -28,19 +32,28 @@ class HeartButtonWidget extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final session = context.watch<AccountSession>();
-    final selected = session.contains(productId);
-    return Padding(
-      padding: const EdgeInsets.all(6),
-      child: IconButton.filled(
-        style: IconButton.styleFrom(
-          backgroundColor: Colors.white,
-          foregroundColor: Theme.of(context).colorScheme.primary,
-        ),
-        tooltip: selected ? 'Ukloni iz favorita' : 'Dodaj u favorite',
-        onPressed: session.saving ? null : () => _press(context, session),
-        icon: Icon(selected ? Icons.favorite : Icons.favorite_border),
-      ),
+    final session = context.read<AccountSession>();
+    return ListenableBuilder(
+      listenable: session.wishlist,
+      builder: (context, _) {
+        final selected = session.wishlist.isProdinWishlist(
+          productId: productId,
+        );
+        return Padding(
+          padding: const EdgeInsets.all(6),
+          child: IconButton.filled(
+            style: IconButton.styleFrom(
+              backgroundColor: Colors.white,
+              foregroundColor: Theme.of(context).colorScheme.primary,
+            ),
+            tooltip: selected ? 'Ukloni iz favorita' : 'Dodaj u favorite',
+            onPressed: session.wishlist.saving
+                ? null
+                : () => _press(context, session),
+            icon: Icon(selected ? Icons.favorite : Icons.favorite_border),
+          ),
+        );
+      },
     );
   }
 }

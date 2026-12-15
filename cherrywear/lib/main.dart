@@ -9,6 +9,7 @@ import 'package:provider/provider.dart';
 import 'providers/cart_provider.dart';
 import 'providers/products_provider.dart';
 import 'screens/inner_screen/product_details.dart';
+import 'screens/inner_screen/wishlist.dart';
 
 void main() {
   runApp(const MyApp());
@@ -31,6 +32,7 @@ class MyApp extends StatelessWidget {
       ],
       child: MaterialApp(
         routes: {
+          WishlistScreen.routeName: (_) => const WishlistScreen(),
           ProductDetailsScreen.routeName: (_) => const ProductDetailsScreen(),
         },
         title: 'Cherrywear',

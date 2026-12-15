@@ -10,6 +10,29 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 
 void main() {
+  test('Brisanje favorita važi samo za prijavljeni nalog', () async {
+    SharedPreferences.setMockInitialValues({
+      'cherrywear.favorites.ana@example.com': <String>['sive'],
+    });
+    final session = AccountSession();
+    final wishlist = session.wishlist;
+    const ana = (name: 'Ana', email: 'ana@example.com');
+    const eva = (name: 'Eva', email: 'eva@example.com');
+    await session.signIn(ana);
+    expect(wishlist.isProdinWishlist(productId: 'sive'), isTrue);
+    session.logout();
+    expect(wishlist.getWishlists, isEmpty);
+    expect(await wishlist.clearLocalWishlist(), isFalse);
+    await session.signIn(eva);
+    expect(await wishlist.addOrRemoveFromWishlist(productId: 'crne'), isTrue);
+    await session.signIn(ana);
+    expect(await wishlist.clearLocalWishlist(), isTrue);
+    await session.signIn(eva);
+    expect(wishlist.getWishlists.keys, ['crne']);
+    await session.signIn(ana);
+    expect(wishlist.getWishlists, isEmpty);
+  });
+
   testWidgets('Srce traži prijavu i pamti favorite po nalogu', (tester) async {
     SharedPreferences.setMockInitialValues({});
     final session = AccountSession();
@@ -35,16 +58,20 @@ void main() {
     await tester.pumpAndSettle();
     final remove = find.byTooltip('Ukloni iz favorita');
     expect(remove, findsOneWidget);
+    final favoriteId = session.wishlist.getWishlists.values.single.productId;
     session.logout();
     await session.signIn((name: 'Eva', email: 'eva@example.com'));
     await tester.pumpAndSettle();
     expect(remove, findsNothing);
+    expect(session.wishlist.getWishlists, isEmpty);
     await session.signIn(account);
     await tester.pumpAndSettle();
     expect(remove, findsOneWidget);
+    expect(session.wishlist.getWishlists.values.single.productId, favoriteId);
     await tester.tap(remove);
     await tester.pumpAndSettle();
     expect(remove, findsNothing);
+    expect(session.wishlist.getWishlists, isEmpty);
   });
 
   testWidgets('Ocena 4,5 popunjava polovinu pete zvezdice', (tester) async {
