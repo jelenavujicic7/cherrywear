@@ -15,7 +15,7 @@ class ProductsProvider {
     );
   }
 
-  // Probne cene i ocene za prikaz kataloga.
+  
   static const _products = [
     ProductModel(
       productId: 'sive',

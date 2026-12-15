@@ -247,20 +247,6 @@ class _ProductOptionsState extends State<_ProductOptions> {
             label: const Text('Dodaj u korpu'),
           ),
         ),
-        const SizedBox(height: 10),
-        SizedBox(
-          width: double.infinity,
-          child: OutlinedButton.icon(
-            onPressed: null,
-            style: OutlinedButton.styleFrom(
-              minimumSize: const Size(0, 48),
-              disabledForegroundColor: primary,
-              side: BorderSide(color: primary),
-            ),
-            icon: const Icon(Icons.favorite_border),
-            label: const Text('Dodaj u favorite'),
-          ),
-        ),
       ],
     );
   }

@@ -1,3 +1,7 @@
+import 'package:provider/provider.dart';
+
+import '../providers/account_session.dart';
+
 import 'package:flutter/material.dart';
 
 import 'auth/login.dart';
@@ -12,29 +16,24 @@ class ProfileScreen extends StatefulWidget {
 
 class _ProfileScreenState extends State<ProfileScreen>
     with AutomaticKeepAliveClientMixin {
-  ({String name, String email})? _user;
-
-  Future<void> _openAuthScreen(Widget screen) async {
-    final user = await Navigator.of(context)
-        .push<({String name, String email})>(
-          MaterialPageRoute(builder: (_) => screen),
-        );
-    if (!mounted || user == null) return;
-    setState(() => _user = user);
-  }
-
   Future<void> _confirmLogout() async {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
         title: const Text('Da li želite da se odjavite?'),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Otkaži')),
-          TextButton(onPressed: () => Navigator.pop(context, true), child: const Text('Odjavi se')),
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Otkaži'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('Odjavi se'),
+          ),
         ],
       ),
     );
-    if (mounted && confirmed == true) setState(() => _user = null);
+    if (mounted && confirmed == true) context.read<AccountSession>().logout();
   }
 
   @override
@@ -44,7 +43,7 @@ class _ProfileScreenState extends State<ProfileScreen>
   Widget build(BuildContext context) {
     super.build(context);
     final theme = Theme.of(context);
-    final user = _user;
+    final user = context.watch<AccountSession>().user;
     final titleStyle = theme.textTheme.titleLarge?.copyWith(
       color: theme.colorScheme.primary,
     );
@@ -115,7 +114,10 @@ class _ProfileScreenState extends State<ProfileScreen>
             Center(
               child: ElevatedButton.icon(
                 onPressed: user == null
-                    ? () => _openAuthScreen(const LoginScreen())
+                    ? () => context.read<AccountSession>().openAuth(
+                        context,
+                        const LoginScreen(),
+                      )
                     : _confirmLogout,
                 icon: Icon(user == null ? Icons.login : Icons.logout),
                 label: Text(user == null ? 'Prijavi se' : 'Odjavi se'),
@@ -129,7 +131,10 @@ class _ProfileScreenState extends State<ProfileScreen>
                 children: [
                   const Text('Nemate nalog?'),
                   TextButton(
-                    onPressed: () => _openAuthScreen(const RegisterScreen()),
+                    onPressed: () => context.read<AccountSession>().openAuth(
+                      context,
+                      const RegisterScreen(),
+                    ),
                     child: const Text('Registruj se'),
                   ),
                 ],

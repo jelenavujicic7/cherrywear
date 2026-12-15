@@ -1,5 +1,7 @@
+import 'package:cherrywear/providers/account_session.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:cherrywear/providers/products_provider.dart';
-import 'package:cherrywear/screens/products_screen.dart';
+import 'package:cherrywear/screens/search_screen.dart';
 import 'package:cherrywear/screens/inner_screen/product_details.dart';
 import 'package:cherrywear/widgets/products/product_widget.dart';
 import 'package:flutter/material.dart';
@@ -7,6 +9,43 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 
 void main() {
+  testWidgets('Srce traži prijavu i pamti favorite po nalogu', (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    final session = AccountSession();
+    await tester.pumpWidget(
+      MultiProvider(
+        providers: [
+          Provider(create: (_) => ProductsProvider()),
+          ChangeNotifierProvider.value(value: session),
+        ],
+        child: const MaterialApp(home: SearchScreen()),
+      ),
+    );
+    final add = find.byTooltip('Dodaj u favorite').first;
+    await tester.tap(add);
+    await tester.pumpAndSettle();
+    expect(find.text('Prijava je potrebna'), findsOneWidget);
+    await tester.tap(find.text('Otkaži'));
+    await tester.pumpAndSettle();
+    const account = (name: 'Ana', email: 'ana@example.com');
+    await session.signIn(account);
+    await tester.pumpAndSettle();
+    await tester.tap(add);
+    await tester.pumpAndSettle();
+    final remove = find.byTooltip('Ukloni iz favorita');
+    expect(remove, findsOneWidget);
+    session.logout();
+    await session.signIn((name: 'Eva', email: 'eva@example.com'));
+    await tester.pumpAndSettle();
+    expect(remove, findsNothing);
+    await session.signIn(account);
+    await tester.pumpAndSettle();
+    expect(remove, findsOneWidget);
+    await tester.tap(remove);
+    await tester.pumpAndSettle();
+    expect(remove, findsNothing);
+  });
+
   testWidgets('Ocena 4,5 popunjava polovinu pete zvezdice', (tester) async {
     await tester.pumpWidget(
       const MaterialApp(home: Center(child: RatingStars(rating: 4.5))),
@@ -26,25 +65,72 @@ void main() {
     }
   });
 
+  testWidgets('Pretraga po nazivu unutar kategorije', (tester) async {
+    await tester.pumpWidget(
+      ChangeNotifierProvider(
+        create: (_) => AccountSession(),
+        child: Provider.value(
+          value: ProductsProvider(),
+          child: const MaterialApp(home: SearchScreen()),
+        ),
+      ),
+    );
+    for (final word in ['komplet', 'futrola']) {
+      await tester.enterText(find.byType(TextField), word);
+      await tester.pumpAndSettle();
+      expect(find.byType(ProductWidget), findsNWidgets(3));
+      expect(
+        find.descendant(
+          of: find.byType(ProductWidget),
+          matching: find.textContaining(RegExp(word, caseSensitive: false)),
+        ),
+        findsNWidgets(3),
+      );
+    }
+
+    await tester.enterText(find.byType(TextField), '  ZeB  ');
+    await tester.pumpAndSettle();
+    expect(find.byType(ProductWidget), findsOneWidget);
+    expect(find.text('Futrola Zebra'), findsOneWidget);
+
+    await tester.tap(find.text('Kompleti'));
+    await tester.pumpAndSettle();
+    expect(find.text('Nema proizvoda za ovu pretragu.'), findsOneWidget);
+    expect(find.byType(ProductWidget), findsNothing);
+
+    await tester.tap(find.byTooltip('Obriši pretragu'));
+    await tester.pumpAndSettle();
+    expect(find.byType(ProductWidget), findsNWidgets(3));
+    expect(find.text('Futrola Zebra'), findsNothing);
+  });
+
   testWidgets('Kategorije i galerija proizvoda', (tester) async {
     tester.view.physicalSize = const Size(900, 1400);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     final provider = ProductsProvider();
     await tester.pumpWidget(
-      Provider.value(
-        value: provider,
-        child: MaterialApp(
-          home: const ProductsScreen(),
-          routes: {
-            ProductDetailsScreen.routeName: (_) => const ProductDetailsScreen(),
-          },
+      ChangeNotifierProvider(
+        create: (_) => AccountSession(),
+        child: Provider.value(
+          value: provider,
+          child: MaterialApp(
+            home: const SearchScreen(),
+            routes: {
+              ProductDetailsScreen.routeName: (_) =>
+                  const ProductDetailsScreen(),
+            },
+          ),
         ),
       ),
     );
     await tester.pumpAndSettle();
     expect(find.byType(ProductWidget), findsNWidgets(6));
     expect(find.text('Još nema recenzija'), findsOneWidget);
+    await tester.tap(find.text('Neseseri'));
+    await tester.pumpAndSettle();
+    expect(find.text('Neseseri uskoro u prodaji!'), findsOneWidget);
+    expect(find.byType(ProductWidget), findsNothing);
     for (final category in ['Futrole', 'Kompleti']) {
       await tester.tap(find.text(category));
       await tester.pumpAndSettle();
@@ -59,7 +145,7 @@ void main() {
     expect(find.text('4,5 (25 recenzija)'), findsOneWidget);
     expect(find.text('O futroli'), findsNothing);
     expect(find.text('Dodaj u korpu'), findsOneWidget);
-    expect(find.text('Dodaj u favorite'), findsOneWidget);
+    expect(find.text('Dodaj u favorite'), findsNothing);
     await tester.ensureVisible(find.byIcon(Icons.add));
     await tester.pumpAndSettle();
     await tester.tap(find.text('M'));
@@ -87,7 +173,7 @@ void main() {
       expect(find.text('Izaberi veličinu'), findsNothing);
       expect(find.text('Količina'), findsOneWidget);
       expect(find.text('Dodaj u korpu'), findsOneWidget);
-      expect(find.text('Dodaj u favorite'), findsOneWidget);
+      expect(find.text('Dodaj u favorite'), findsNothing);
       expect(provider.selectionFor(item.productId).quantity, 1);
       await tester.ensureVisible(find.byIcon(Icons.add));
       await tester.pumpAndSettle();

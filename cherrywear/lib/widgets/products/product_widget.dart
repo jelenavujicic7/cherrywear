@@ -1,3 +1,6 @@
+import '../../providers/account_session.dart';
+import '../../screens/auth/login.dart';
+
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -32,6 +35,10 @@ class ProductWidget extends StatelessWidget {
                   width: 640,
                 ),
                 fit: BoxFit.cover,
+                child: Align(
+                  alignment: Alignment.topRight,
+                  child: _FavoriteButton(id: productId),
+                ),
               ),
             ),
             Padding(
@@ -144,4 +151,62 @@ class _StarClipper extends CustomClipper<Path> {
 
   @override
   bool shouldReclip(_StarClipper oldClipper) => false;
+}
+
+class _FavoriteButton extends StatelessWidget {
+  const _FavoriteButton({required this.id});
+  final String id;
+
+  Future<void> _press(BuildContext context, AccountSession session) async {
+    if (session.user == null) {
+      final login = await showDialog<bool>(
+        context: context,
+        builder: (dialog) => AlertDialog(
+          title: const Text('Prijava je potrebna'),
+          content: const Text(
+            'Da biste dodali proizvod u favorite, morate da se prijavite.',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialog, false),
+              child: const Text('Otkaži'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(dialog, true),
+              child: const Text('Prijavi se'),
+            ),
+          ],
+        ),
+      );
+      if (login != true || !context.mounted) return;
+      await session.openAuth(context, const LoginScreen());
+      if (!context.mounted || session.user == null || session.contains(id)) {
+        return;
+      }
+    }
+    final saved = await session.toggle(id);
+    if (!saved && context.mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Nije moguće sačuvati favorite.')),
+      );
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final session = context.watch<AccountSession>();
+    final selected = session.contains(id);
+    return Padding(
+      padding: const EdgeInsets.all(6),
+      child: IconButton.filled(
+        style: IconButton.styleFrom(
+          backgroundColor: Colors.white,
+          foregroundColor: Theme.of(context).colorScheme.primary,
+        ),
+        tooltip: selected ? 'Ukloni iz favorita' : 'Dodaj u favorite',
+        onPressed: session.saving ? null : () => _press(context, session),
+        icon: Icon(selected ? Icons.favorite : Icons.favorite_border),
+      ),
+    );
+  }
 }

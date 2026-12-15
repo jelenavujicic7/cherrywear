@@ -1,3 +1,5 @@
+import 'providers/account_session.dart';
+
 import 'package:flutter/material.dart';
 
 import 'screens/root_screen.dart';
@@ -18,8 +20,11 @@ class MyApp extends StatelessWidget {
   Widget build(BuildContext context) {
     const cherry = Color(0xFF9B1738);
     const blush = Color(0xFFFFF0F3);
-    return Provider(
-      create: (_) => ProductsProvider(),
+    return MultiProvider(
+      providers: [
+        Provider(create: (_) => ProductsProvider()),
+        ChangeNotifierProvider(create: (_) => AccountSession()),
+      ],
       child: MaterialApp(
         routes: {
           ProductDetailsScreen.routeName: (_) => const ProductDetailsScreen(),
