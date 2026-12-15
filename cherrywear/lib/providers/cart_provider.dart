@@ -65,6 +65,26 @@ class CartProvider with ChangeNotifier {
     return total;
   }
 
+  static const freeShippingThreshold = 6000;
+  static int shippingFor(num subtotal) =>
+      subtotal > freeShippingThreshold || subtotal == 0 ? 0 : 300;
+
+  bool changeSize(CartModel item, String size) {
+    if (item.size == size) return true;
+    final id = _key(item.productId, size);
+    final quantity = item.quantity + (_cartItems[id]?.quantity ?? 0);
+    if (quantity > 99) return false;
+    _cartItems.remove(item.cartId);
+    _cartItems[id] = CartModel(
+      cartId: id,
+      productId: item.productId,
+      size: size,
+      quantity: quantity,
+    );
+    notifyListeners();
+    return true;
+  }
+
   int getQty() => _cartItems.values.fold(0, (sum, item) => sum + item.quantity);
 
   void updateQty({required String productId, String? size, required int qty}) {

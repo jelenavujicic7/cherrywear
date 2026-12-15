@@ -151,6 +151,8 @@ class _ProductOptions extends StatefulWidget {
 }
 
 class _ProductOptionsState extends State<_ProductOptions> {
+  bool _showSizeError = false;
+
   @override
   Widget build(BuildContext context) {
     final provider = context.read<ProductsProvider>();
@@ -182,7 +184,7 @@ class _ProductOptionsState extends State<_ProductOptions> {
           Wrap(
             spacing: 12,
             children: [
-              for (final size in ['S', 'M', 'L'])
+              for (final size in ProductsProvider.setSizes)
                 ChoiceChip(
                   shape: const CircleBorder(),
                   padding: const EdgeInsets.all(12),
@@ -197,10 +199,24 @@ class _ProductOptionsState extends State<_ProductOptions> {
                   ),
                   onSelected: (_) => setState(() {
                     provider.updateSelection(widget.id, size: size);
+                    _showSizeError = false;
                   }),
                 ),
             ],
           ),
+          if (_showSizeError)
+            Padding(
+              padding: const EdgeInsets.only(top: 8),
+              child: Semantics(
+                liveRegion: true,
+                child: Text(
+                  'Izaberi veličinu kompleta.',
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    color: theme.colorScheme.error,
+                  ),
+                ),
+              ),
+            ),
         ],
         const SizedBox(height: 16),
         Text('Količina', style: heading),
@@ -242,6 +258,10 @@ class _ProductOptionsState extends State<_ProductOptions> {
           width: double.infinity,
           child: FilledButton.icon(
             onPressed: () async {
+              if (widget.isSet && selection.size == null) {
+                setState(() => _showSizeError = true);
+                return;
+              }
               final loggedIn = await requireLogin(
                 context,
                 'Da biste dodali proizvod u korpu, morate da se prijavite.',
@@ -249,12 +269,6 @@ class _ProductOptionsState extends State<_ProductOptions> {
               if (!context.mounted || !loggedIn) return;
               final messenger = ScaffoldMessenger.of(context);
               messenger.hideCurrentSnackBar();
-              if (widget.isSet && selection.size == null) {
-                messenger.showSnackBar(
-                  const SnackBar(content: Text('Izaberi veličinu kompleta.')),
-                );
-                return;
-              }
               try {
                 context.read<CartProvider>().addProductToCart(
                   productId: widget.id,

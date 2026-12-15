@@ -4,6 +4,7 @@ import '../providers/account_session.dart';
 
 import 'package:flutter/material.dart';
 
+import '../services/my_app_functions.dart';
 import 'auth/login.dart';
 import 'auth/register.dart';
 
@@ -16,25 +17,14 @@ class ProfileScreen extends StatefulWidget {
 
 class _ProfileScreenState extends State<ProfileScreen>
     with AutomaticKeepAliveClientMixin {
-  Future<void> _confirmLogout() async {
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Da li želite da se odjavite?'),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: const Text('Otkaži'),
-          ),
-          TextButton(
-            onPressed: () => Navigator.pop(context, true),
-            child: const Text('Odjavi se'),
-          ),
-        ],
-      ),
-    );
-    if (mounted && confirmed == true) context.read<AccountSession>().logout();
-  }
+  Future<void> _confirmLogout() => MyAppFunctions.showErrorOrWarningDialog(
+    context: context,
+    isError: false,
+    title: 'Odjava',
+    subtitle: 'Da li želite da se odjavite?',
+    confirmText: 'Odjavi se',
+    fct: context.read<AccountSession>().logout,
+  );
 
   @override
   bool get wantKeepAlive => true;

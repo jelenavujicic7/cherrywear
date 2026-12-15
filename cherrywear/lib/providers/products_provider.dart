@@ -2,6 +2,7 @@ import '../models/product_model.dart';
 
 class ProductsProvider {
   static const setsCategory = 'Kompleti';
+  static const setSizes = ['S', 'M', 'L'];
   final _selections = <String, ({String? size, int quantity})>{};
 
   ({String? size, int quantity}) selectionFor(String id) =>

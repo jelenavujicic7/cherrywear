@@ -78,8 +78,34 @@ class CartWidget extends StatelessWidget {
                           if (cartModel.size != null)
                             Align(
                               alignment: Alignment.centerLeft,
-                              child: SubtitleTextWidget(
-                                label: "Veličina: ${cartModel.size}",
+                              child: DropdownButton<String>(
+                                value: cartModel.size,
+                                selectedItemBuilder: (_) => [
+                                  for (final size in ProductsProvider.setSizes)
+                                    Center(child: Text('Veličina: $size')),
+                                ],
+                                items: [
+                                  for (final size in ProductsProvider.setSizes)
+                                    DropdownMenuItem(
+                                      value: size,
+                                      child: Text(size),
+                                    ),
+                                ],
+                                onChanged: (size) {
+                                  if (size != null &&
+                                      !cartProvider.changeSize(
+                                        cartModel,
+                                        size,
+                                      )) {
+                                    ScaffoldMessenger.of(context).showSnackBar(
+                                      const SnackBar(
+                                        content: Text(
+                                          'Najviše 99 komada po veličini.',
+                                        ),
+                                      ),
+                                    );
+                                  }
+                                },
                               ),
                             ),
                           Row(

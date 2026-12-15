@@ -1,39 +1,76 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+
+import '../../providers/cart_provider.dart';
+import '../../services/my_app_functions.dart';
+import '../../widgets/empty_bag.dart';
+import 'bottom_checkout.dart';
+import 'cart_widget.dart';
 
 class CartScreen extends StatelessWidget {
-  const CartScreen({super.key});
+  const CartScreen({super.key, required this.onShowProducts});
 
-  @override
-  Widget build(BuildContext context) => const _PlaceholderScreen(
-        title: 'Korpa',
-        subtitle: 'Prikaz korpe',
-        icon: Icons.shopping_bag_rounded,
+  final VoidCallback onShowProducts;
+
+  Future<void> _confirmClear(BuildContext context) =>
+      MyAppFunctions.showErrorOrWarningDialog(
+        context: context,
+        isError: false,
+        title: 'Isprazni korpu?',
+        subtitle: 'Svi proizvodi će biti uklonjeni iz korpe.',
+        cancelText: 'Odustani',
+        confirmText: 'Isprazni',
+        fct: context.read<CartProvider>().clearLocalCart,
       );
-}
-
-class _PlaceholderScreen extends StatelessWidget {
-  const _PlaceholderScreen({required this.title, required this.subtitle, required this.icon});
-
-  final String title;
-  final String subtitle;
-  final IconData icon;
 
   @override
-  Widget build(BuildContext context) => SafeArea(
-        child: Center(
-          child: Padding(
-            padding: const EdgeInsets.all(24),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Icon(icon, size: 64, color: Theme.of(context).colorScheme.primary),
-                const SizedBox(height: 16),
-                Text(title, style: Theme.of(context).textTheme.headlineMedium),
-                const SizedBox(height: 8),
-                Text(subtitle, textAlign: TextAlign.center),
-              ],
+  Widget build(BuildContext context) {
+    final cart = context.watch<CartProvider>();
+    final items = cart.getCartitems.values.toList();
+    final theme = Theme.of(context);
+    if (items.isEmpty) {
+      return Scaffold(
+        body: EmptyBagWidget(
+          title: 'Korpa je prazna',
+          subtitle: 'Ovde će se pojaviti proizvodi koje dodaš u korpu.',
+          buttonText: 'Pogledaj proizvode',
+          onPressed: onShowProducts,
+        ),
+      );
+    }
+
+    return Scaffold(
+      appBar: AppBar(
+        title: Text('Korpa (${cart.getQty()})'),
+        actions: [
+          IconButton(
+            tooltip: 'Isprazni korpu',
+            onPressed: () => _confirmClear(context),
+            icon: Icon(
+              Icons.delete_outline_rounded,
+              color: theme.colorScheme.primary,
+            ),
+          ),
+        ],
+      ),
+      body: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 600),
+          child: ListView.separated(
+            padding: const EdgeInsets.all(12),
+            itemCount: items.length,
+            separatorBuilder: (_, _) => const Divider(),
+            itemBuilder: (context, index) => ChangeNotifierProvider.value(
+              key: ValueKey(items[index].cartId),
+              value: items[index],
+              child: const CartWidget(),
             ),
           ),
         ),
-      );
+      ),
+      bottomNavigationBar: CartBottomSheetWidget(
+        onShowProducts: onShowProducts,
+      ),
+    );
+  }
 }

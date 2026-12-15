@@ -24,7 +24,7 @@ class _RootScreenState extends State<RootScreen> {
     screens = [
       HomeScreen(onShowProducts: () => _selectScreen(1)),
       const SearchScreen(),
-      const CartScreen(),
+      CartScreen(onShowProducts: () => _selectScreen(1)),
       const ProfileScreen(),
     ];
     controller = PageController(initialPage: currentScreen);

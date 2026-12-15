@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 
 import '../../services/local_account_store.dart';
+import '../../services/my_app_functions.dart' show MyAppFunctions;
 import '../../widgets/auth/image_picker_widget.dart';
 
 class RegisterScreen extends StatefulWidget {
@@ -61,18 +62,10 @@ class _RegisterScreenState extends State<RegisterScreen> {
     final isValid = _formKey.currentState!.validate();
     if (_repeatPassword.isNotEmpty &&
         _repeatPassword != _passwordController.text) {
-      showDialog<void>(
+      MyAppFunctions.showErrorOrWarningDialog(
         context: context,
-        builder: (context) => AlertDialog(
-          title: const Text('Lozinke se ne podudaraju'),
-          content: const Text('Proverite lozinku i ponovljenu lozinku.'),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.of(context).pop(),
-              child: const Text('U redu'),
-            ),
-          ],
-        ),
+        title: 'Lozinke se ne podudaraju',
+        subtitle: 'Proverite lozinku i ponovljenu lozinku.',
       );
       return;
     }

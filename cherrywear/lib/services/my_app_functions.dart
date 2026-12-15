@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
@@ -17,6 +19,46 @@ Future<PictureAction?> imagePickerDialog(BuildContext context) async {
 }
 
 class MyAppFunctions {
+  static Future<void> showErrorOrWarningDialog({
+    required BuildContext context,
+    required String subtitle,
+    String? title,
+    bool isError = true,
+    String? confirmText,
+    String cancelText = 'Otkaži',
+    FutureOr<void> Function()? fct,
+  }) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) {
+        final colors = Theme.of(context).colorScheme;
+        return AlertDialog(
+          scrollable: true,
+          backgroundColor: colors.surface,
+          icon: Icon(
+            isError ? Icons.error_outline_rounded : Icons.help_outline_rounded,
+            color: isError ? colors.error : colors.primary,
+            size: 40,
+          ),
+          title: Text(title ?? (isError ? 'Greška' : 'Potvrda')),
+          content: Text(subtitle, textAlign: TextAlign.center),
+          actions: [
+            if (!isError)
+              TextButton(
+                onPressed: () => Navigator.pop(context, false),
+                child: Text(cancelText),
+              ),
+            FilledButton(
+              onPressed: () => Navigator.pop(context, true),
+              child: Text(confirmText ?? (isError ? 'U redu' : 'Potvrdi')),
+            ),
+          ],
+        );
+      },
+    );
+    if (confirmed == true && context.mounted && fct != null) await fct();
+  }
+
   static Future<void> imagePickerDialog({
     required BuildContext context,
     required VoidCallback cameraFCT,
