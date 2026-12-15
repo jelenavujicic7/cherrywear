@@ -7,12 +7,16 @@ class LocalOrder {
   final List<String> items;
   final String shipping;
   final String total;
+  final String? delivery;
+  final String? payment;
 
   LocalOrder({
     required this.created,
     required this.items,
     required this.shipping,
     required this.total,
+    this.delivery,
+    this.payment,
   });
 
   String encode() => jsonEncode({
@@ -20,6 +24,8 @@ class LocalOrder {
     'items': items,
     'shipping': shipping,
     'total': total,
+    'delivery': delivery,
+    'payment': payment,
   });
 
   factory LocalOrder.decode(String value) {
@@ -29,6 +35,8 @@ class LocalOrder {
       items: List<String>.from(data['items']),
       shipping: data['shipping'],
       total: data['total'],
+      delivery: data['delivery'],
+      payment: (data['payment'] as String?)?.replaceFirst(' (demo)', ''),
     );
   }
 }

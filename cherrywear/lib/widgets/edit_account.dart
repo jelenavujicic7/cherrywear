@@ -1,7 +1,12 @@
+import 'dart:typed_data';
+
+import 'auth/image_picker_widget.dart';
+
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../providers/account_session.dart';
+import '../services/account_validators.dart';
 import '../services/local_account_store.dart';
 
 class EditAccount extends StatefulWidget {
@@ -14,7 +19,14 @@ class EditAccount extends StatefulWidget {
 
 class _EditAccountState extends State<EditAccount> {
   final form = GlobalKey<FormState>();
-  late final contact = LocalAccountStore.contact(widget.user.email);
+  Uint8List? photo;
+  late final contact = _loadProfile();
+
+  Future<({String address, String phone})> _loadProfile() async {
+    photo = await context.read<AccountSession>().photo;
+    return LocalAccountStore.contact(widget.user.email);
+  }
+
   String name = '', phone = '', address = '';
   bool saving = false;
   String? error;
@@ -30,8 +42,9 @@ class _EditAccountState extends State<EditAccount> {
         name: name,
         phone: phone,
         address: address,
+        photo: photo,
       );
-      if (session.user == widget.user) session.updateName(name);
+      if (session.user == widget.user) session.updateProfile(name, photo);
       if (!mounted) return;
       Navigator.pop(context);
       ScaffoldMessenger.of(context)
@@ -86,6 +99,13 @@ class _EditAccountState extends State<EditAccount> {
                     ),
                     const SizedBox(height: 30),
                     Text('Moji podaci', style: theme.textTheme.headlineSmall),
+                    const SizedBox(height: 16),
+                    Center(
+                      child: PickImageWidget(
+                        pickedImage: photo,
+                        onChanged: (image) => setState(() => photo = image),
+                      ),
+                    ),
                     const SizedBox(height: 24),
                     TextFormField(
                       initialValue: widget.user.name,
@@ -134,12 +154,8 @@ class _EditAccountState extends State<EditAccount> {
                         labelText: 'Broj telefona',
                         prefixIcon: Icon(Icons.phone_outlined),
                       ),
-                      validator: (value) =>
-                          RegExp(
-                            r'^\+?[0-9]+$',
-                          ).hasMatch(value!.replaceAll(RegExp(r'[ ()-]'), ''))
-                          ? null
-                          : 'Unesite ispravan broj telefona.',
+                      autovalidateMode: AutovalidateMode.onUserInteraction,
+                      validator: AccountValidators.phone,
                       onSaved: (value) => phone = value!.trim(),
                     ),
                     const SizedBox(height: 24),

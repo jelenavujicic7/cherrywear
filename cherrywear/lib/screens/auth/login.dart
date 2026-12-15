@@ -34,7 +34,7 @@ class _LoginScreenState extends State<LoginScreen> {
     } on Exception {
       if (!mounted || ModalRoute.of(context)?.isCurrent != true) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Lokalni nalog nije moguće učitati.')),
+        const SnackBar(content: Text('Nalog nije moguće učitati.')),
       );
     } finally {
       if (mounted) setState(() => _isSubmitting = false);

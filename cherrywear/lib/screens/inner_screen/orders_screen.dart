@@ -70,7 +70,12 @@ class _OrdersScreenState extends State<OrdersScreen> {
                         ),
                       const Divider(),
                       Text('Poštarina: ${order.shipping}'),
-                      const Text('Sačuvano samo na ovom uređaju.'),
+                      if (order.delivery != null) ...[
+                        const Divider(),
+                        Text(order.delivery!),
+                      ],
+                      if (order.payment != null)
+                        Text('Način plaćanja: ${order.payment}'),
                     ],
                   ),
                 );

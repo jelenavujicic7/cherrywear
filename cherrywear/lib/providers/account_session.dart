@@ -1,3 +1,7 @@
+import 'dart:typed_data';
+
+import '../services/local_account_store.dart';
+
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -9,6 +13,9 @@ class AccountSession extends ChangeNotifier {
   Account? _user;
   Account? get user => _user;
   final wishlist = WishlistProvider();
+  Future<Uint8List?>? _photo;
+  Future<Uint8List?> get photo =>
+      _photo ??= LocalAccountStore.photo(_user!.email);
 
   Future<void> openAuth(BuildContext context, Widget screen) async {
     final account = await Navigator.of(context)
@@ -19,20 +26,23 @@ class AccountSession extends ChangeNotifier {
 
   Future<void> signIn(Account account) async {
     final prefs = await SharedPreferences.getInstance();
+    _photo = null;
     _user = account;
     wishlist.loadForAccount(account.email, prefs);
     notifyListeners();
   }
 
-  void updateName(String name) {
+  void updateProfile(String name, Uint8List? photo) {
     final account = _user;
-    if (account == null || account.name == name) return;
+    if (account == null) return;
+    _photo = Future.value(photo);
     _user = (name: name, email: account.email);
     notifyListeners();
   }
 
   void logout() {
     _user = null;
+    _photo = null;
     wishlist.detachAccount();
     notifyListeners();
   }

@@ -1,3 +1,5 @@
+import 'package:shared_preferences_platform_interface/in_memory_shared_preferences_async.dart';
+import 'package:shared_preferences_platform_interface/shared_preferences_async_platform_interface.dart';
 import 'package:cherrywear/providers/account_session.dart';
 import 'package:cherrywear/providers/cart_provider.dart';
 import 'package:cherrywear/providers/products_provider.dart';
@@ -16,6 +18,8 @@ void main() {
 
   testWidgets('Pregled i pražnjenje korpe', (tester) async {
     SharedPreferences.setMockInitialValues({});
+    SharedPreferencesAsyncPlatform.instance =
+        InMemorySharedPreferencesAsync.empty();
     final session = AccountSession();
     await session.signIn((name: 'Ana', email: 'ana@example.com'));
     final cart = CartProvider(session);
@@ -48,9 +52,11 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('300 RSD'), findsOneWidget);
     expect(find.text('5.800 RSD'), findsOneWidget);
-    await tester.tap(find.text('Pregled porudžbine'));
+    await tester.tap(find.text('Nastavi na checkout'));
     await tester.pumpAndSettle();
     expect(find.text('Ukupno: 5.800 RSD'), findsOneWidget);
+    await tester.ensureVisible(find.text('Nazad u korpu'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Nazad u korpu'));
     await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('Isprazni korpu'));

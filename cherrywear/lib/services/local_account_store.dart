@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:typed_data';
 
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -23,7 +24,15 @@ class LocalAccountStore {
     );
   }
 
+  static Future<Uint8List?> photo(String email) async {
+    final raw = await _preferences.getString(_key(email));
+    if (raw == null) return null;
+    final encoded = jsonDecode(raw)['photo'] as String?;
+    return encoded == null ? null : base64Decode(encoded);
+  }
+
   static Future<void> save({
+    Uint8List? photo,
     required String email,
     required String name,
     required String address,
@@ -36,6 +45,7 @@ class LocalAccountStore {
         'name': name,
         'address': address,
         'phone': phone,
+        if (photo != null) 'photo': base64Encode(photo),
       }),
     );
   }

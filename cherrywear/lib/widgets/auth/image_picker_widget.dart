@@ -1,86 +1,124 @@
-import 'dart:io';
+import 'dart:typed_data';
+import 'dart:ui' as ui;
 
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 
+import '../../services/my_app_functions.dart';
 export '../../services/my_app_functions.dart'
     show PictureAction, imagePickerDialog;
 
 class PickImageWidget extends StatelessWidget {
-  const PickImageWidget({super.key, this.pickedImage, required this.function});
+  const PickImageWidget({super.key, this.pickedImage, required this.onChanged});
 
-  final XFile? pickedImage;
-  final VoidCallback function;
+  final Uint8List? pickedImage;
+  final ValueChanged<Uint8List?> onChanged;
+
+  Future<void> _pick(BuildContext context) async {
+    final action = await imagePickerDialog(context);
+    if (!context.mounted || action == null) return;
+    if (action == PictureAction.remove) {
+      onChanged(null);
+      return;
+    }
+    try {
+      final file = await ImagePicker().pickImage(
+        source: action == PictureAction.camera
+            ? ImageSource.camera
+            : ImageSource.gallery,
+        maxWidth: 512,
+        maxHeight: 512,
+        imageQuality: 85,
+      );
+      if (file == null) return;
+      final bytes = await thumbnail(await file.readAsBytes());
+      if (context.mounted) onChanged(bytes);
+    } catch (_) {
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Izbor slike nije uspeo. Proverite dozvole ili izaberite drugu sliku.',
+          ),
+        ),
+      );
+    }
+  }
+
+  static Future<Uint8List> thumbnail(Uint8List bytes) async {
+    final codec = await ui.instantiateImageCodec(
+      bytes,
+      targetWidth: 256,
+      targetHeight: null,
+      allowUpscaling: false,
+    );
+    try {
+      final image = (await codec.getNextFrame()).image;
+      try {
+        final side = image.width < image.height ? image.width : image.height;
+        final recorder = ui.PictureRecorder();
+        final canvas = Canvas(recorder);
+        canvas.drawImage(
+          image,
+          Offset((side - image.width) / 2, (side - image.height) / 2),
+          Paint(),
+        );
+        final picture = recorder.endRecording();
+        final square = await picture.toImage(side, side);
+        picture.dispose();
+        try {
+          final data = await square.toByteData(format: ui.ImageByteFormat.png);
+          return data!.buffer.asUint8List(
+            data.offsetInBytes,
+            data.lengthInBytes,
+          );
+        } finally {
+          square.dispose();
+        }
+      } finally {
+        image.dispose();
+      }
+    } finally {
+      codec.dispose();
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
-    final radius = BorderRadius.circular(18);
-    return SizedBox.square(
-      dimension: MediaQuery.sizeOf(context).width.clamp(320, 480) * 0.3,
-      child: Stack(
-        fit: StackFit.expand,
-        children: [
-          Padding(
-            padding: EdgeInsets.all(6.0),
-            child: ClipRRect(
-              borderRadius: radius,
+    final colors = Theme.of(context).colorScheme;
+    return Tooltip(
+      message: 'Izaberi profilnu sliku',
+      child: InkWell(
+        customBorder: const CircleBorder(),
+        onTap: () => _pick(context),
+        child: Stack(
+          children: [
+            CircleAvatar(
+              radius: 52,
+              backgroundColor: colors.primary.withValues(alpha: 0.09),
+              backgroundImage: pickedImage == null
+                  ? null
+                  : MemoryImage(pickedImage!),
               child: pickedImage == null
-                  ? Container(
-                      decoration: BoxDecoration(
-                        border: Border.all(),
-                        borderRadius: radius,
-                      ),
-                    )
-                  : kIsWeb
-                  ? Image.network(
-                      pickedImage!.path,
-                      fit: BoxFit.fill,
-                      errorBuilder: _imageError,
-                    )
-                  : Image.file(
-                      File(pickedImage!.path),
-                      fit: BoxFit.fill,
-                      errorBuilder: _imageError,
-                    ),
+                  ? Icon(Icons.person_outline, size: 48, color: colors.primary)
+                  : null,
             ),
-          ),
-          Positioned(
-            top: 0,
-            right: 0,
-            child: Material(
-              color: Colors.lightBlue,
-              borderRadius: BorderRadius.circular(12),
-              child: Tooltip(
-                message: 'Izaberi profilnu sliku',
-                child: InkWell(
-                  onTap: () {
-                    function();
-                  },
-                  splashColor: Colors.red,
-                  borderRadius: BorderRadius.circular(12),
-                  child: const Padding(
-                    padding: EdgeInsets.all(6.0),
-                    child: Icon(
-                      Icons.add_shopping_cart_outlined,
-                      size: 20,
-                      color: Colors.white,
-                    ),
-                  ),
+            Positioned(
+              bottom: 0,
+              right: 0,
+              child: CircleAvatar(
+                radius: 17,
+                backgroundColor: colors.primary,
+                child: Icon(
+                  Icons.camera_alt_outlined,
+                  size: 19,
+                  color: colors.onPrimary,
                 ),
               ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
-  }
-
-  static Widget _imageError(
-    BuildContext context,
-    Object error,
-    StackTrace? stack,
-  ) {
-    return const Icon(Icons.broken_image_outlined);
   }
 }

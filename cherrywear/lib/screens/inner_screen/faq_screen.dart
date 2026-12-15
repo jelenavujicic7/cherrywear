@@ -20,6 +20,10 @@ class FaqScreen extends StatelessWidget {
       'Da li podržavate povrat novca, ukoliko nam se proizvod ne dopada?',
       'Da, povrat je moguće ostvariti najkasnije 3 dana od kada paket stigne. Proizvod mora biti upotpunosti očuvan, i troškove poštarine snosi kupac',
     ),
+    (
+      'Da li je moguće lično preuzimanje proizvoda',
+      'Da, lično preuzimanje je moguće ukoliko se nalazite u Novom Sadu, na adresi koju možete pogledati u odeljku Adresa.'
+    )
   ];
 
   @override

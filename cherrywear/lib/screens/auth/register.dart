@@ -1,6 +1,8 @@
-import 'package:flutter/material.dart';
-import 'package:image_picker/image_picker.dart';
+import 'dart:typed_data';
 
+import 'package:flutter/material.dart';
+
+import '../../services/account_validators.dart';
 import '../../services/local_account_store.dart';
 import '../../services/my_app_functions.dart' show MyAppFunctions;
 import '../../widgets/auth/image_picker_widget.dart';
@@ -22,33 +24,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
   String _phone = '';
   bool _isSubmitting = false;
   String _repeatPassword = '';
-  XFile? _pickedImage;
-
-  Future<void> localImagePicker() async {
-    final imagePicker = ImagePicker();
-    final action = await imagePickerDialog(context);
-    if (!mounted || action == null) return;
-    if (action == PictureAction.remove) {
-      setState(() => _pickedImage = null);
-      return;
-    }
-    try {
-      final image = await imagePicker.pickImage(
-        source: action == PictureAction.camera
-            ? ImageSource.camera
-            : ImageSource.gallery,
-        maxWidth: 800,
-      );
-      if (mounted && image != null) setState(() => _pickedImage = image);
-    } on Exception {
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Izbor slike nije uspeo. Proverite dozvole.'),
-        ),
-      );
-    }
-  }
+  Uint8List? _pickedImage;
 
   @override
   void dispose() {
@@ -90,13 +66,14 @@ class _RegisterScreenState extends State<RegisterScreen> {
         name: name,
         address: address,
         phone: phone,
+        photo: _pickedImage,
       );
       if (!mounted || ModalRoute.of(context)?.isCurrent != true) return;
       Navigator.of(context).pop((name: name, email: email));
     } on Exception {
       if (!mounted || ModalRoute.of(context)?.isCurrent != true) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Lokalni nalog nije moguće sačuvati.')),
+        const SnackBar(content: Text('Nalog nije moguće sačuvati.')),
       );
     } finally {
       if (mounted) setState(() => _isSubmitting = false);
@@ -134,7 +111,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
               Center(
                 child: PickImageWidget(
                   pickedImage: _pickedImage,
-                  function: localImagePicker,
+                  onChanged: (image) => setState(() => _pickedImage = image),
                 ),
               ),
               const SizedBox(height: 24),
@@ -163,13 +140,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
                 keyboardType: TextInputType.emailAddress,
                 onChanged: (value) => _email = value.trim(),
                 textInputAction: TextInputAction.next,
-                validator: (value) {
-                  final email = value?.trim() ?? '';
-                  if (!RegExp(r'^[^\s@]+@[^\s@]+\.[^\s@]+$').hasMatch(email)) {
-                    return 'Unesite ispravnu e-mail adresu.';
-                  }
-                  return null;
-                },
+                autovalidateMode: AutovalidateMode.onUserInteraction,
+                validator: AccountValidators.email,
               ),
               const SizedBox(height: 16),
               TextFormField(
@@ -197,15 +169,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
                 autofillHints: const [AutofillHints.telephoneNumber],
                 textInputAction: TextInputAction.next,
                 onChanged: (value) => _phone = value.trim(),
-                validator: (value) {
-                  final phone = value?.trim() ?? '';
-                  if (phone.isEmpty) return 'Unesite broj telefona.';
-                  final digits = phone.replaceAll(RegExp(r'[ ()-]'), '');
-                  if (!RegExp(r'^\+?[0-9]+$').hasMatch(digits)) {
-                    return 'Unesite ispravan broj telefona.';
-                  }
-                  return null;
-                },
+                autovalidateMode: AutovalidateMode.onUserInteraction,
+                validator: AccountValidators.phone,
               ),
               const SizedBox(height: 16),
               TextFormField(

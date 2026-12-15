@@ -35,18 +35,16 @@ class HomeScreen extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 TitlesTextWidget(
-                  label: 'Moda sa dozom slatkoće',
+                  label: 'Jedan komplet, više kombinacija',
                   fontSize: 24,
                   color: primary,
                 ),
                 const SizedBox(height: 10),
                 const SubtitleTextWidget(
                   label:
-                      'Nekad dan počne na pilatesu, a završi se dugom '
-                      'šetnjom sa drugaricama. Za takve dane stvaramo '
-                      'Cherrywear komplete u kojima se lako krećeš i osećaš '
-                      'lepo. Prepoznaćeš ih po našem omiljenom detalju '
-                      '– malim višnjama.',
+                      'Za trening spoji top i helanke u istoj boji, a za kafu u gradu '
+                      'preko njih prebaci široku belu košulju. Ako voliš da mešaš boje, '
+                      'probaj lila top uz sive helanke.',
                   fontSize: 16,
                 ),
                 const SizedBox(height: 24),
@@ -73,11 +71,10 @@ class HomeScreen extends StatelessWidget {
                           const SizedBox(height: 8),
                           const SubtitleTextWidget(
                             label:
-                                'Višnja je mlada studentkinja koja između '
-                                'predavanja i ispita gradi svoj brend. '
-                                'Za Cherrywear bira ono što bi i sama rado '
-                                'nosila. A kroz male višnje na kompletima '
-                                'poklanja ti i delić svog imena.',
+                                'Višnja ima 21 godinu i studira stomatologiju. '
+                                'Na fakultetu vežba preciznost, a kad bira boje i krojeve '
+                                'za CherryWear, pušta mašti na volju. U oba sveta najviše '
+                                'je raduje osmeh koji izmami.',
                             fontSize: 15,
                           ),
                         ],

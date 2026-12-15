@@ -1,5 +1,7 @@
 import '../screens/inner_screen/view_recently.dart';
 import 'edit_account.dart';
+import 'loyalty_card.dart';
+import '../screens/inner_screen/loyalty_screen.dart';
 
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
@@ -65,6 +67,24 @@ class HomeDrawer extends StatelessWidget {
                 ),
               ),
               ListTile(
+                leading: user == null
+                    ? null
+                    : FutureBuilder(
+                        key: ValueKey(user.email),
+                        future: session.photo,
+                        builder: (context, snapshot) {
+                          final photo = snapshot.data;
+                          return CircleAvatar(
+                            radius: 24,
+                            backgroundImage: photo == null
+                                ? null
+                                : MemoryImage(photo),
+                            child: photo == null
+                                ? Icon(Icons.person_outline, color: primary)
+                                : null,
+                          );
+                        },
+                      ),
                 title: Text(
                   user == null
                       ? 'Dobro došli!'
@@ -77,6 +97,17 @@ class HomeDrawer extends StatelessWidget {
                     ? Text(user.email)
                     : null,
               ),
+              if (user != null)
+                LoyaltyCard(
+                  onTap: () {
+                    Scaffold.of(context).closeDrawer();
+                    navigator.push(
+                      MaterialPageRoute<void>(
+                        builder: (_) => const LoyaltyScreen(),
+                      ),
+                    );
+                  },
+                ),
               const Divider(),
               if (user == null) ...[
                 entry(
@@ -163,7 +194,14 @@ class HomeDrawer extends StatelessWidget {
                         Image.asset(AssetsManager.logo, height: 80),
                         const SizedBox(height: 16),
                         const Text(
-                          'CherryWear je brend koji Višnja gradi između predavanja i ispita. Kompleti su osmišljeni za dane koji počinju na pilatesu, a završavaju se u šetnji. Male višnje na njima nose i deo njenog imena.',
+                          'CherryWear je nastao iz Višnjine želje da kreira odeću u kojoj ćeš se '
+                          'osećati lepo i slobodno, od prvog jutarnjeg istezanja do večernje '
+                          'šetnje sa drugaricama.\n\n'
+                          'Između predavanja i ispita, Višnja je našla vremena za još jednu '
+                          'ambiciju – da pokrene svoj brend. U svaki komplet ulaže mnogo truda, '
+                          'a najviše uživa u smišljanju sitnih detalja po kojima ćeš ga prepoznati.\n\n'
+                          'Jedan od njih joj je posebno drag. Male višnje na tvojim kompletima '
+                          'njen su potpis.',
                         ),
                       ],
                     ),

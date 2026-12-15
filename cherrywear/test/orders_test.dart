@@ -1,3 +1,7 @@
+import 'package:flutter/material.dart';
+import 'package:cherrywear/services/local_account_store.dart';
+import 'package:shared_preferences_platform_interface/in_memory_shared_preferences_async.dart';
+import 'package:shared_preferences_platform_interface/shared_preferences_async_platform_interface.dart';
 import 'package:cherrywear/main.dart';
 import 'package:cherrywear/providers/account_session.dart';
 import 'package:cherrywear/providers/cart_provider.dart';
@@ -8,37 +12,88 @@ import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
-  testWidgets('Čuvanje porudžbine i prikaz u meniju', (tester) async {
-    SharedPreferences.setMockInitialValues({});
-    await tester.pumpWidget(const MyApp());
-    final context = tester.element(find.byType(RootScreen));
-    await context.read<AccountSession>().signIn((
-      name: 'Ana',
-      email: 'ana@example.com',
-    ));
-    final cart = context.read<CartProvider>();
-    cart.addProductToCart(productId: 'sive', size: 'M');
-    await tester.pumpAndSettle();
-    Future<void> tap(String text) async {
-      await tester.tap(find.text(text));
-      await tester.pumpAndSettle();
+  test('Prikaz načina plaćanja iz starijih porudžbina', () {
+    for (final method in ['Kartica', 'PayPal']) {
+      final old = LocalOrder(
+        created: DateTime(2026),
+        items: [],
+        shipping: '300 RSD',
+        total: '5800 RSD',
+        payment: '$method (demo)',
+      );
+      expect(LocalOrder.decode(old.encode()).payment, method);
     }
-
-    await tap('Korpa');
-    await tap('Pregled porudžbine');
-    await tap('Sačuvaj porudžbinu');
-    expect(cart.getQty(), 0);
-    expect(await LocalOrders.load('eva@example.com'), isEmpty);
-    expect(
-      (await LocalOrders.load('ana@example.com')).single.total,
-      '5.800 RSD',
-    );
-    await tester.tap(find.byTooltip('Otvori meni'));
-    await tester.pumpAndSettle();
-    expect(find.text('Adrese'), findsNothing);
-    await tap('Istorija porudžbina');
-    await tap('Porudžbina #1');
-    expect(find.text('Sivi komplet · M · 1 × 5.500 RSD'), findsOneWidget);
-    expect(find.text('Poštarina: 300 RSD'), findsOneWidget);
   });
+  for (final usePayPal in [true, false]) {
+    testWidgets('Čuvanje porudžbine i prikaz u meniju, PayPal: $usePayPal', (
+      tester,
+    ) async {
+      SharedPreferences.setMockInitialValues({});
+      SharedPreferencesAsyncPlatform.instance =
+          InMemorySharedPreferencesAsync.empty();
+      await LocalAccountStore.save(
+        email: 'ana@example.com',
+        name: 'Ana Ilić',
+        phone: '0641234567',
+        address: 'Ulica 1',
+      );
+      await tester.pumpWidget(const MyApp());
+      final context = tester.element(find.byType(RootScreen));
+      await context.read<AccountSession>().signIn((
+        name: 'Ana Ilić',
+        email: 'ana@example.com',
+      ));
+      final cart = context.read<CartProvider>();
+      cart.addProductToCart(productId: 'sive', size: 'M');
+      await tester.pumpAndSettle();
+      Future<void> tap(String text) async {
+        await tester.pumpAndSettle();
+        await Scrollable.ensureVisible(
+          tester.element(find.text(text)),
+          alignment: 0.5,
+        );
+        await tester.pumpAndSettle();
+        await tester.tap(find.text(text));
+        await tester.pumpAndSettle();
+      }
+
+      await tap('Korpa');
+      await tap('Nastavi na checkout');
+      expect(find.text('Ana'), findsOneWidget);
+      expect(find.text('Ilić'), findsOneWidget);
+      expect(find.text('0641234567'), findsOneWidget);
+      expect(find.text('Ulica 1'), findsOneWidget);
+      await tap('Sačuvaj porudžbinu');
+      expect(cart.getQty(), 1);
+      expect(find.text('Unesi 5 cifara.'), findsOneWidget);
+      final fields = find.byType(TextFormField);
+      await tester.enterText(fields.at(3), 'Ulica 2');
+      await tester.enterText(fields.at(4), 'Beograd');
+      await tester.enterText(fields.at(5), '11000');
+      expect(find.text('Kartica'), findsNothing);
+      if (usePayPal) await tap('PayPal');
+      expect(fields, findsNWidgets(6));
+      await tap('Sačuvaj porudžbinu');
+      final order = (await LocalOrders.load('ana@example.com')).single;
+      expect(order.delivery, contains('Ulica 2'));
+      expect(order.payment, usePayPal ? 'PayPal' : 'Gotovina pouzećem');
+      expect(
+        (await LocalAccountStore.contact('ana@example.com')).address,
+        'Ulica 1',
+      );
+      expect(cart.getQty(), 0);
+      expect(await LocalOrders.load('eva@example.com'), isEmpty);
+      expect(
+        (await LocalOrders.load('ana@example.com')).single.total,
+        '5.800 RSD',
+      );
+      await tester.tap(find.byTooltip('Otvori meni'));
+      await tester.pumpAndSettle();
+      expect(find.text('Adrese'), findsNothing);
+      await tap('Istorija porudžbina');
+      await tap('Porudžbina #1');
+      expect(find.text('Sivi komplet · M · 1 × 5.500 RSD'), findsOneWidget);
+      expect(find.text('Poštarina: 300 RSD'), findsOneWidget);
+    });
+  }
 }
