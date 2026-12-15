@@ -7,14 +7,15 @@ import '../widgets/products/product_widget.dart';
 enum _PriceSort { ascending, descending }
 
 class SearchScreen extends StatefulWidget {
-  const SearchScreen({super.key});
+  const SearchScreen({super.key, this.initialCategory = 'Sve'});
+  final String initialCategory;
   @override
   State<SearchScreen> createState() => _SearchScreenState();
 }
 
 class _SearchScreenState extends State<SearchScreen> {
   final searchTextController = TextEditingController();
-  String category = 'Sve';
+  late String category = widget.initialCategory;
   _PriceSort? priceSort;
 
   int _price(String value) =>

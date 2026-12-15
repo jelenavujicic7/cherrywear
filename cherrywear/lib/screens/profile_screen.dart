@@ -8,6 +8,8 @@ import '../services/my_app_functions.dart';
 import 'auth/login.dart';
 import 'auth/register.dart';
 import 'inner_screen/wishlist.dart';
+import 'inner_screen/orders_screen.dart';
+import 'inner_screen/faq_screen.dart';
 import 'inner_screen/view_recently.dart';
 
 class ProfileScreen extends StatefulWidget {
@@ -81,9 +83,15 @@ class _ProfileScreenState extends State<ProfileScreen>
                   Text('Opšte', style: titleStyle),
                   const SizedBox(height: 10),
                   if (user != null) ...[
-                    const CustomListTile(
-                      icon: Icons.shopping_bag_outlined,
-                      text: 'Sve porudžbine',
+                    CustomListTile(
+                      icon: Icons.receipt_long_outlined,
+                      text: 'Istorija porudžbina',
+                      function: () => Navigator.push(
+                        context,
+                        MaterialPageRoute<void>(
+                          builder: (_) => OrdersScreen(email: user.email),
+                        ),
+                      ),
                     ),
                     CustomListTile(
                       icon: Icons.favorite_border,
@@ -108,11 +116,19 @@ class _ProfileScreenState extends State<ProfileScreen>
                       if (mounted && browse == true) widget.onShowProducts();
                     },
                   ),
-                  const CustomListTile(
-                    icon: Icons.location_on_outlined,
-                    text: 'Adrese',
-                  ),
                   const SizedBox(height: 10),
+                  const Divider(thickness: 2),
+                  Text('Pomoć i podrška', style: titleStyle),
+                  CustomListTile(
+                    icon: Icons.help_outline_rounded,
+                    text: 'Često postavljana pitanja',
+                    function: () => Navigator.push(
+                      context,
+                      MaterialPageRoute<void>(
+                        builder: (_) => const FaqScreen(),
+                      ),
+                    ),
+                  ),
                   const Divider(thickness: 2),
                   Text('Podešavanja', style: titleStyle),
                   const SizedBox(height: 10),

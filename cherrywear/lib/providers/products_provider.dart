@@ -36,7 +36,7 @@ class ProductsProvider {
       productId: 'crne',
       productTitle: 'Crni komplet',
       productCategory: setsCategory,
-      productPrice: '5.500 RSD',
+      productPrice: '5.100 RSD',
       rating: 4.8,
       reviewCount: 35,
       images: [
@@ -48,7 +48,7 @@ class ProductsProvider {
       productId: 'lila',
       productTitle: 'Lila komplet',
       productCategory: setsCategory,
-      productPrice: '5.500 RSD',
+      productPrice: '5.750 RSD',
 
       images: [
         'assets/products/helanke/lila_napred.jpeg',
@@ -59,7 +59,7 @@ class ProductsProvider {
       productId: 'zebra',
       productTitle: 'Futrola Zebra',
       productCategory: 'Futrole',
-      productPrice: '3.000 RSD',
+      productPrice: '2.999 RSD',
       rating: 4.9,
       reviewCount: 12,
       images: ['assets/products/futrole/zebra_odozgo.jpeg'],
@@ -68,7 +68,7 @@ class ProductsProvider {
       productId: 'kroko',
       productTitle: 'Futrola Kroko',
       productCategory: 'Futrole',
-      productPrice: '3.000 RSD',
+      productPrice: '2.699 RSD',
       rating: 4.7,
       reviewCount: 8,
       images: ['assets/products/futrole/kroko_odozgo.jpeg'],
@@ -77,7 +77,7 @@ class ProductsProvider {
       productId: 'braon_bela',
       productTitle: 'Braon-bela futrola',
       productCategory: 'Futrole',
-      productPrice: '3.000 RSD',
+      productPrice: '3.200 RSD',
       rating: 5,
       reviewCount: 6,
       images: [

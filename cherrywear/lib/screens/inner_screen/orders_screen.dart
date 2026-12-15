@@ -1,0 +1,84 @@
+import 'package:flutter/material.dart';
+
+import '../../services/local_orders.dart';
+
+class OrdersScreen extends StatefulWidget {
+  const OrdersScreen({super.key, required this.email});
+  final String email;
+
+  @override
+  State<OrdersScreen> createState() => _OrdersScreenState();
+}
+
+class _OrdersScreenState extends State<OrdersScreen> {
+  late final orders = LocalOrders.load(widget.email);
+
+  @override
+  Widget build(BuildContext context) {
+    final primary = Theme.of(context).colorScheme.primary;
+    return Scaffold(
+      appBar: AppBar(title: const Text('Istorija porudžbina')),
+      body: SafeArea(
+        child: FutureBuilder<List<LocalOrder>>(
+          future: orders,
+          builder: (context, snapshot) {
+            if (snapshot.hasError) {
+              return const Center(
+                child: Text('Učitavanje porudžbina nije uspelo.'),
+              );
+            }
+            if (!snapshot.hasData) {
+              return const Center(child: CircularProgressIndicator());
+            }
+            final entries = snapshot.requireData;
+            if (entries.isEmpty) {
+              return Center(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(Icons.receipt_long_outlined, size: 64, color: primary),
+                    const SizedBox(height: 16),
+                    const Text('Još nemaš sačuvanih porudžbina.'),
+                  ],
+                ),
+              );
+            }
+            return ListView.builder(
+              padding: const EdgeInsets.all(12),
+              itemCount: entries.length,
+              itemBuilder: (context, index) {
+                final order = entries[index];
+                final date = order.created;
+                final time = TimeOfDay.fromDateTime(date).format(context);
+                return Card(
+                  color: Colors.white,
+                  child: ExpansionTile(
+                    title: Text(
+                      'Porudžbina #${entries.length - index}',
+                      style: TextStyle(color: primary),
+                    ),
+                    subtitle: Text(
+                      '${date.day}.${date.month}.${date.year}. • $time\nUkupno: ${order.total}',
+                    ),
+                    expandedCrossAxisAlignment: CrossAxisAlignment.start,
+                    childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+                    children: [
+                      for (final item in order.items)
+                        Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 6),
+                          child: Text(item),
+                        ),
+                      const Divider(),
+                      Text('Poštarina: ${order.shipping}'),
+                      const Text('Sačuvano samo na ovom uređaju.'),
+                    ],
+                  ),
+                );
+              },
+            );
+          },
+        ),
+      ),
+    );
+  }
+}

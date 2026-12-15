@@ -4,9 +4,9 @@ import 'package:cherrywear/widgets/subtitle_text.dart';
 import 'package:cherrywear/widgets/title_text.dart';
 
 class HomeScreen extends StatelessWidget {
-  const HomeScreen({super.key, required this.onShowProducts});
+  const HomeScreen({super.key, required this.onSelectCategory});
 
-  final VoidCallback onShowProducts;
+  final ValueChanged<String> onSelectCategory;
 
   @override
   Widget build(BuildContext context) {
@@ -34,7 +34,8 @@ class HomeScreen extends StatelessWidget {
                 ),
                 const SizedBox(height: 10),
                 const SubtitleTextWidget(
-                  label: 'Nekad dan počne na pilatesu, a završi se dugom '
+                  label:
+                      'Nekad dan počne na pilatesu, a završi se dugom '
                       'šetnjom sa drugaricama. Za takve dane stvaramo '
                       'Cherrywear komplete u kojima se lako krećeš i osećaš '
                       'lepo. Prepoznaćeš ih po našem omiljenom detalju '
@@ -64,7 +65,8 @@ class HomeScreen extends StatelessWidget {
                           ),
                           const SizedBox(height: 8),
                           const SubtitleTextWidget(
-                            label: 'Višnja je mlada studentkinja koja između '
+                            label:
+                                'Višnja je mlada studentkinja koja između '
                                 'predavanja i ispita gradi svoj brend. '
                                 'Za Cherrywear bira ono što bi i sama rado '
                                 'nosila. A kroz male višnje na kompletima '
@@ -77,13 +79,39 @@ class HomeScreen extends StatelessWidget {
                   ],
                 ),
                 const SizedBox(height: 20),
-                SizedBox(
-                  width: double.infinity,
-                  child: FilledButton.icon(
-                    onPressed: onShowProducts,
-                    icon: const Icon(Icons.arrow_forward_rounded),
-                    iconAlignment: IconAlignment.end,
-                    label: const Text('Pogledaj proizvode'),
+                PopupMenuButton<String>(
+                  tooltip: 'Izaberi kategoriju',
+                  position: PopupMenuPosition.under,
+                  onSelected: onSelectCategory,
+                  itemBuilder: (_) => const [
+                    PopupMenuItem(value: 'Sve', child: Text('Svi proizvodi')),
+                    PopupMenuItem(value: 'Kompleti', child: Text('Kompleti')),
+                    PopupMenuItem(value: 'Futrole', child: Text('Futrole')),
+                    PopupMenuItem(value: 'Neseseri', child: Text('Neseseri')),
+                  ],
+                  child: Ink(
+                    decoration: ShapeDecoration(
+                      color: primary,
+                      shape: const StadiumBorder(),
+                    ),
+                    padding: const EdgeInsets.symmetric(vertical: 12),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Text(
+                          'Istraži kolekciju',
+                          style: Theme.of(context).textTheme.labelLarge
+                              ?.copyWith(
+                                color: Theme.of(context).colorScheme.onPrimary,
+                              ),
+                        ),
+                        const SizedBox(width: 8),
+                        Icon(
+                          Icons.keyboard_arrow_down_rounded,
+                          color: Theme.of(context).colorScheme.onPrimary,
+                        ),
+                      ],
+                    ),
                   ),
                 ),
                 const SizedBox(height: 28),

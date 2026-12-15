@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+
 import '../providers/cart_provider.dart';
 import 'cart/cart_screen.dart';
 import 'home_screen.dart';
@@ -14,19 +15,13 @@ class RootScreen extends StatefulWidget {
 }
 
 class _RootScreenState extends State<RootScreen> {
-  late final List<Widget> screens;
+  String initialCategory = 'Sve';
   int currentScreen = 0;
   late final PageController controller;
 
   @override
   void initState() {
     super.initState();
-    screens = [
-      HomeScreen(onShowProducts: () => _selectScreen(1)),
-      const SearchScreen(),
-      CartScreen(onShowProducts: () => _selectScreen(1)),
-      ProfileScreen(onShowProducts: () => _selectScreen(1)),
-    ];
     controller = PageController(initialPage: currentScreen);
   }
 
@@ -47,7 +42,20 @@ class _RootScreenState extends State<RootScreen> {
       body: PageView(
         physics: const NeverScrollableScrollPhysics(),
         controller: controller,
-        children: screens,
+        children: [
+          HomeScreen(
+            onSelectCategory: (category) {
+              initialCategory = category;
+              _selectScreen(1);
+            },
+          ),
+          SearchScreen(
+            key: ValueKey(initialCategory),
+            initialCategory: initialCategory,
+          ),
+          CartScreen(onShowProducts: () => _selectScreen(1)),
+          ProfileScreen(onShowProducts: () => _selectScreen(1)),
+        ],
       ),
       bottomNavigationBar: NavigationBar(
         selectedIndex: currentScreen,
@@ -91,6 +99,10 @@ class _CartIcon extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final count = context.select<CartProvider, int>((cart) => cart.getQty());
-    return Badge.count(count: count, isLabelVisible: count > 0, child: Icon(icon));
+    return Badge.count(
+      count: count,
+      isLabelVisible: count > 0,
+      child: Icon(icon),
+    );
   }
 }
