@@ -1,3 +1,4 @@
+import 'package:cherrywear/providers/cart_provider.dart';
 import 'package:cherrywear/providers/account_session.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:cherrywear/providers/products_provider.dart';
@@ -108,10 +109,16 @@ void main() {
     tester.view.physicalSize = const Size(900, 1400);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
+    SharedPreferences.setMockInitialValues({});
+    final session = AccountSession();
+    final cart = CartProvider(session);
     final provider = ProductsProvider();
     await tester.pumpWidget(
-      ChangeNotifierProvider(
-        create: (_) => AccountSession(),
+      MultiProvider(
+        providers: [
+          ChangeNotifierProvider.value(value: session),
+          ChangeNotifierProvider.value(value: cart),
+        ],
         child: Provider.value(
           value: provider,
           child: MaterialApp(
@@ -148,12 +155,33 @@ void main() {
     expect(find.text('Dodaj u favorite'), findsNothing);
     await tester.ensureVisible(find.byIcon(Icons.add));
     await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Dodaj u korpu'));
+    await tester.tap(find.text('Dodaj u korpu'));
+    await tester.pumpAndSettle();
+    expect(cart.getQty(), 0);
+    expect(find.text('Prijava je potrebna'), findsOneWidget);
+    await tester.tap(find.text('Otkaži'));
+    await tester.pumpAndSettle();
+    expect(cart.getQty(), 0);
+    await session.signIn((name: 'Ana', email: 'ana@example.com'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Dodaj u korpu'));
+    await tester.pumpAndSettle();
+    expect(find.text('Izaberi veličinu kompleta.'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 5));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('M'));
     await tester.pump();
     await tester.tap(find.byIcon(Icons.add));
     await tester.pump();
     expect(provider.selectionFor('sive'), (size: 'M', quantity: 2));
     expect(provider.selectionFor('crne'), (size: null, quantity: 1));
+    await tester.tap(find.text('Dodaj u korpu'));
+    await tester.pumpAndSettle();
+    expect(cart.getCartitems.values.single.size, 'M');
+    expect(cart.getQty(), 2);
+    await tester.pump(const Duration(seconds: 5));
+    await tester.pumpAndSettle();
     await tester.tap(find.byIcon(Icons.remove));
     await tester.pump();
     expect(

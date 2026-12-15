@@ -1,6 +1,8 @@
+import '../../widgets/require_login.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../providers/cart_provider.dart';
 import '../../providers/products_provider.dart';
 import '../../widgets/products/product_widget.dart';
 
@@ -227,7 +229,9 @@ class _ProductOptionsState extends State<_ProductOptions> {
               IconButton(
                 tooltip: 'Povećaj količinu',
                 color: primary,
-                onPressed: () => changeQuantity(1),
+                onPressed: selection.quantity < 99
+                    ? () => changeQuantity(1)
+                    : null,
                 icon: const Icon(Icons.add),
               ),
             ],
@@ -237,11 +241,40 @@ class _ProductOptionsState extends State<_ProductOptions> {
         SizedBox(
           width: double.infinity,
           child: FilledButton.icon(
-            onPressed: null,
+            onPressed: () async {
+              final loggedIn = await requireLogin(
+                context,
+                'Da biste dodali proizvod u korpu, morate da se prijavite.',
+              );
+              if (!context.mounted || !loggedIn) return;
+              final messenger = ScaffoldMessenger.of(context);
+              messenger.hideCurrentSnackBar();
+              if (widget.isSet && selection.size == null) {
+                messenger.showSnackBar(
+                  const SnackBar(content: Text('Izaberi veličinu kompleta.')),
+                );
+                return;
+              }
+              try {
+                context.read<CartProvider>().addProductToCart(
+                  productId: widget.id,
+                  size: selection.size,
+                  qty: selection.quantity,
+                );
+              } on RangeError {
+                messenger.showSnackBar(
+                  const SnackBar(content: Text('Najviše 99 komada po stavci.')),
+                );
+                return;
+              }
+              messenger.showSnackBar(
+                const SnackBar(content: Text('Dodato u korpu.')),
+              );
+            },
             style: FilledButton.styleFrom(
               minimumSize: const Size(0, 48),
-              disabledBackgroundColor: primary,
-              disabledForegroundColor: Colors.white,
+              backgroundColor: primary,
+              foregroundColor: Colors.white,
             ),
             icon: const Icon(Icons.shopping_bag_outlined),
             label: const Text('Dodaj u korpu'),

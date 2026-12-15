@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
-import 'cart_screen.dart';
+import 'package:provider/provider.dart';
+import '../providers/cart_provider.dart';
+import 'cart/cart_screen.dart';
 import 'home_screen.dart';
 import 'profile_screen.dart';
 import 'search_screen.dart';
@@ -66,8 +68,8 @@ class _RootScreenState extends State<RootScreen> {
             label: 'Pretraga',
           ),
           NavigationDestination(
-            selectedIcon: Icon(Icons.shopping_bag_rounded),
-            icon: Icon(Icons.shopping_bag_outlined),
+            selectedIcon: _CartIcon(Icons.shopping_bag_rounded),
+            icon: _CartIcon(Icons.shopping_bag_outlined),
             label: 'Korpa',
           ),
           NavigationDestination(
@@ -81,3 +83,14 @@ class _RootScreenState extends State<RootScreen> {
   }
 }
 
+class _CartIcon extends StatelessWidget {
+  const _CartIcon(this.icon);
+
+  final IconData icon;
+
+  @override
+  Widget build(BuildContext context) {
+    final count = context.select<CartProvider, int>((cart) => cart.getQty());
+    return Badge.count(count: count, isLabelVisible: count > 0, child: Icon(icon));
+  }
+}

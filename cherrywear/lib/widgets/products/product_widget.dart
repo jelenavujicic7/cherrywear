@@ -1,5 +1,5 @@
 import '../../providers/account_session.dart';
-import '../../screens/auth/login.dart';
+import '../require_login.dart';
 
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
@@ -159,28 +159,11 @@ class _FavoriteButton extends StatelessWidget {
 
   Future<void> _press(BuildContext context, AccountSession session) async {
     if (session.user == null) {
-      final login = await showDialog<bool>(
-        context: context,
-        builder: (dialog) => AlertDialog(
-          title: const Text('Prijava je potrebna'),
-          content: const Text(
-            'Da biste dodali proizvod u favorite, morate da se prijavite.',
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(dialog, false),
-              child: const Text('Otkaži'),
-            ),
-            FilledButton(
-              onPressed: () => Navigator.pop(dialog, true),
-              child: const Text('Prijavi se'),
-            ),
-          ],
-        ),
+      final loggedIn = await requireLogin(
+        context,
+        'Da biste dodali proizvod u favorite, morate da se prijavite.',
       );
-      if (login != true || !context.mounted) return;
-      await session.openAuth(context, const LoginScreen());
-      if (!context.mounted || session.user == null || session.contains(id)) {
+      if (!loggedIn || !context.mounted || session.contains(id)) {
         return;
       }
     }

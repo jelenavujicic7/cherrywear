@@ -6,6 +6,7 @@ import 'screens/root_screen.dart';
 
 import 'package:provider/provider.dart';
 
+import 'providers/cart_provider.dart';
 import 'providers/products_provider.dart';
 import 'screens/inner_screen/product_details.dart';
 
@@ -24,6 +25,9 @@ class MyApp extends StatelessWidget {
       providers: [
         Provider(create: (_) => ProductsProvider()),
         ChangeNotifierProvider(create: (_) => AccountSession()),
+        ChangeNotifierProvider(
+          create: (context) => CartProvider(context.read<AccountSession>()),
+        ),
       ],
       child: MaterialApp(
         routes: {
