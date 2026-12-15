@@ -25,11 +25,20 @@ class CartScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final scaffold = Scaffold.maybeOf(context);
+    final menu = scaffold != null && scaffold.hasDrawer
+        ? IconButton(
+            tooltip: 'Otvori meni',
+            icon: const Icon(Icons.menu_rounded),
+            onPressed: scaffold.openDrawer,
+          )
+        : null;
     final cart = context.watch<CartProvider>();
     final items = cart.getCartitems.values.toList();
     final theme = Theme.of(context);
     if (items.isEmpty) {
       return Scaffold(
+        appBar: menu == null ? null : AppBar(leading: menu),
         body: EmptyBagWidget(
           title: 'Korpa je prazna',
           subtitle: 'Ovde će se pojaviti proizvodi koje dodaš u korpu.',
@@ -41,6 +50,7 @@ class CartScreen extends StatelessWidget {
 
     return Scaffold(
       appBar: AppBar(
+        leading: menu,
         title: Text('Korpa (${cart.getQty()})'),
         actions: [
           IconButton(

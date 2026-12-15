@@ -29,6 +29,14 @@ class _SearchScreenState extends State<SearchScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final scaffold = Scaffold.maybeOf(context);
+    final menu = scaffold != null && scaffold.hasDrawer
+        ? IconButton(
+            tooltip: 'Otvori meni',
+            icon: const Icon(Icons.menu_rounded),
+            onPressed: scaffold.openDrawer,
+          )
+        : null;
     final provider = context.read<ProductsProvider>();
     final categoryProducts = category == 'Sve'
         ? provider.getProducts
@@ -48,6 +56,7 @@ class _SearchScreenState extends State<SearchScreen> {
 
     return Scaffold(
       appBar: AppBar(
+        leading: menu,
         title: const Text('Pretraga'),
         actions: [
           PopupMenuButton<_PriceSort>(

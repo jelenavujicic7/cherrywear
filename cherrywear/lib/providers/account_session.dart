@@ -24,6 +24,13 @@ class AccountSession extends ChangeNotifier {
     notifyListeners();
   }
 
+  void updateName(String name) {
+    final account = _user;
+    if (account == null || account.name == name) return;
+    _user = (name: name, email: account.email);
+    notifyListeners();
+  }
+
   void logout() {
     _user = null;
     wishlist.detachAccount();

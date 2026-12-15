@@ -7,7 +7,7 @@ import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
-  testWidgets('Favoriti sa profila, uklanjanje, potvrda i pretraga', (
+  testWidgets('Favoriti iz menija, uklanjanje, potvrda i pretraga', (
     tester,
   ) async {
     SharedPreferences.setMockInitialValues({
@@ -24,7 +24,7 @@ void main() {
       await tester.pumpAndSettle();
     }
 
-    await tap(find.text('Profil'));
+    await tap(find.byTooltip('Otvori meni'));
     await tap(find.text('Favoriti'));
     expect(find.text('Favoriti (2)'), findsOneWidget);
     await tap(find.byTooltip('Ukloni iz favorita').first);

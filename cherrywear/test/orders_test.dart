@@ -8,7 +8,7 @@ import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
-  testWidgets('Čuvanje porudžbine i prikaz na profilu', (tester) async {
+  testWidgets('Čuvanje porudžbine i prikaz u meniju', (tester) async {
     SharedPreferences.setMockInitialValues({});
     await tester.pumpWidget(const MyApp());
     final context = tester.element(find.byType(RootScreen));
@@ -33,7 +33,8 @@ void main() {
       (await LocalOrders.load('ana@example.com')).single.total,
       '5.800 RSD',
     );
-    await tap('Profil');
+    await tester.tap(find.byTooltip('Otvori meni'));
+    await tester.pumpAndSettle();
     expect(find.text('Adrese'), findsNothing);
     await tap('Istorija porudžbina');
     await tap('Porudžbina #1');

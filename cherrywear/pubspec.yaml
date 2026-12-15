@@ -38,7 +38,6 @@ dependencies:
   image_picker: ^1.2.4
   provider: ^6.1.5
   uuid: ^4.7.0
-
 dev_dependencies:
   flutter_test:
     sdk: flutter
@@ -49,6 +48,7 @@ dev_dependencies:
   # package. See that file for information about deactivating specific lint
   # rules and activating additional ones.
   flutter_lints: ^6.0.0
+  shared_preferences_platform_interface: ^2.4.2
 
 # For information on the generic Dart part of this file, see the
 # following page: https://dart.dev/tools/pub/pubspec

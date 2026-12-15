@@ -2,9 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../providers/cart_provider.dart';
+import '../widgets/home_drawer.dart';
 import 'cart/cart_screen.dart';
 import 'home_screen.dart';
-import 'profile_screen.dart';
 import 'search_screen.dart';
 
 class RootScreen extends StatefulWidget {
@@ -39,6 +39,12 @@ class _RootScreenState extends State<RootScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      drawer: HomeDrawer(
+        onShowProducts: () {
+          initialCategory = 'Sve';
+          _selectScreen(1);
+        },
+      ),
       body: PageView(
         physics: const NeverScrollableScrollPhysics(),
         controller: controller,
@@ -54,7 +60,6 @@ class _RootScreenState extends State<RootScreen> {
             initialCategory: initialCategory,
           ),
           CartScreen(onShowProducts: () => _selectScreen(1)),
-          ProfileScreen(onShowProducts: () => _selectScreen(1)),
         ],
       ),
       bottomNavigationBar: NavigationBar(
@@ -79,11 +84,6 @@ class _RootScreenState extends State<RootScreen> {
             selectedIcon: _CartIcon(Icons.shopping_bag_rounded),
             icon: _CartIcon(Icons.shopping_bag_outlined),
             label: 'Korpa',
-          ),
-          NavigationDestination(
-            selectedIcon: Icon(Icons.person_rounded),
-            icon: Icon(Icons.person_outline_rounded),
-            label: 'Profil',
           ),
         ],
       ),

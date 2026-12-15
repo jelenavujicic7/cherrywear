@@ -7,7 +7,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
   for (final signedIn in [false, true]) {
-    testWidgets('Česta pitanja na profilu, prijava: $signedIn', (tester) async {
+    testWidgets('Česta pitanja u meniju, prijava: $signedIn', (tester) async {
       SharedPreferences.setMockInitialValues({});
       await tester.pumpWidget(const MyApp());
       if (signedIn) {
@@ -17,9 +17,9 @@ void main() {
         await session.signIn((name: 'Ana', email: 'ana@example.com'));
       }
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Profil'));
+      await tester.tap(find.byTooltip('Otvori meni'));
       await tester.pumpAndSettle();
-      final faq = find.text('Često postavljana pitanja');
+      final faq = find.text('Česta pitanja');
       await tester.ensureVisible(faq);
       await tester.pumpAndSettle();
       await tester.tap(faq);

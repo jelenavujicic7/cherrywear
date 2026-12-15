@@ -10,7 +10,7 @@ void main() {
       await tester.pumpAndSettle();
     }
 
-    await tap(find.text('Profil'));
+    await tap(find.byTooltip('Otvori meni'));
     await tap(find.text('Nedavno pregledano'));
     await tap(find.text('Pogledaj proizvode'));
     final cards = find.byType(ProductWidget);
@@ -20,7 +20,7 @@ void main() {
       await tester.pageBack();
       await tester.pumpAndSettle();
     }
-    await tap(find.text('Profil'));
+    await tap(find.byTooltip('Otvori meni'));
     await tap(find.text('Nedavno pregledano'));
     expect(find.text('Nedavno pregledano (2)'), findsOneWidget);
     expect(tester.widget<ProductWidget>(cards.first).productId, first);

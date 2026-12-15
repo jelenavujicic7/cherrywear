@@ -13,11 +13,18 @@ class HomeScreen extends StatelessWidget {
     final primary = Theme.of(context).colorScheme.primary;
     return Scaffold(
       appBar: AppBar(
-        leading: Padding(
-          padding: const EdgeInsets.all(8.0),
-          child: Image.asset(AssetsManager.logo),
+        leading: IconButton(
+          tooltip: 'Otvori meni',
+          onPressed: () => Scaffold.of(context).openDrawer(),
+          icon: Icon(Icons.menu_rounded, color: primary),
         ),
-        title: const Text('Cherrywear'),
+        title: Row(
+          children: [
+            Image.asset(AssetsManager.logo, height: 36),
+            const SizedBox(width: 8),
+            const Text('Cherrywear'),
+          ],
+        ),
       ),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(16),
