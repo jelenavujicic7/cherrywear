@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../services/local_account_store.dart';
+import 'forgot_password.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -78,7 +79,24 @@ class _LoginScreenState extends State<LoginScreen> {
                   return null;
                 },
               ),
-              const SizedBox(height: 24),
+              Align(
+                alignment: Alignment.centerRight,
+                child: TextButton(
+                  onPressed: _isSubmitting
+                      ? null
+                      : () {
+                          FocusScope.of(context).unfocus();
+                          Navigator.of(context).push(
+                            MaterialPageRoute<void>(
+                              builder: (_) =>
+                                  ForgotPasswordScreen(email: _email),
+                            ),
+                          );
+                        },
+                  child: const Text('Zaboravljena lozinka?'),
+                ),
+              ),
+              const SizedBox(height: 12),
               FilledButton(
                 onPressed: _isSubmitting ? null : _submit,
                 child: const Text('Prijavi se'),
