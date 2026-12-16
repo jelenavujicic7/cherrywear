@@ -1,8 +1,35 @@
 import 'package:cherrywear/main.dart';
+import 'package:cherrywear/screens/inner_screen/product_details.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
+  testWidgets('Iznenadi me otvara detalje proizvoda', (tester) async {
+    await tester.pumpWidget(const MyApp());
+    final button = find.text('Iznenadi me');
+    await tester.ensureVisible(button);
+    await tester.pumpAndSettle();
+    await tester.tap(button);
+    await tester.pumpAndSettle();
+    expect(find.byType(ProductDetailsScreen), findsOneWidget);
+  });
+
+  testWidgets('Iznenadi me kada je katalog prazan', (tester) async {
+    SharedPreferences.setMockInitialValues({
+      'cherrywear.catalog': '{"products":[],"supply":{},"banners":[]}',
+    });
+    await tester.pumpWidget(
+      MyApp(prefs: await SharedPreferences.getInstance()),
+    );
+    final button = find.text('Iznenadi me');
+    await tester.ensureVisible(button);
+    await tester.pumpAndSettle();
+    await tester.tap(button);
+    await tester.pumpAndSettle();
+    expect(find.text('Trenutno nema proizvoda na stanju.'), findsOneWidget);
+  });
+
   testWidgets('Izbor kolekcije otvara odgovarajuću kategoriju', (tester) async {
     await tester.pumpWidget(const MyApp());
     for (final name in ['Kompleti', 'Futrole', 'Neseseri', 'Svi proizvodi']) {

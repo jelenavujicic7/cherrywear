@@ -1,11 +1,36 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+
+import '../providers/products_provider.dart';
+import '../screens/inner_screen/loyalty_screen.dart';
+import '../services/local_orders.dart';
 
 class LoyaltyCard extends StatelessWidget {
-  const LoyaltyCard({super.key, required this.onTap});
-  final VoidCallback onTap;
+  const LoyaltyCard({super.key, required this.email, required this.onTap});
+  final String email;
+  final ValueChanged<int> onTap;
 
   @override
   Widget build(BuildContext context) {
+    context.watch<ProductsProvider>();
+    return FutureBuilder<int>(
+      key: ValueKey(email),
+      future: LocalOrders.count(email),
+      builder: (context, snapshot) {
+        if (snapshot.hasError) {
+          return const ListTile(title: Text('Broj porudžbina nije dostupan.'));
+        }
+        if (!snapshot.hasData) return const LinearProgressIndicator();
+        return _card(context, snapshot.data!);
+      },
+    );
+  }
+
+  Widget _card(BuildContext context, int count) {
+    final level = count < 5 ? 0 : (count < 11 ? 1 : 2);
+    final current = LoyaltyScreen.levels[level];
+    final highest = level == 2;
+    final target = level == 0 ? 5 : 11;
     final theme = Theme.of(context);
     final primary = theme.colorScheme.primary;
     return Card(
@@ -15,7 +40,7 @@ class LoyaltyCard extends StatelessWidget {
       clipBehavior: Clip.antiAlias,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
       child: InkWell(
-        onTap: onTap,
+        onTap: () => onTap(level),
         child: Padding(
           padding: const EdgeInsets.all(16),
           child: Column(
@@ -23,11 +48,11 @@ class LoyaltyCard extends StatelessWidget {
             children: [
               Row(
                 children: [
-                  Icon(Icons.local_florist_outlined, color: primary),
+                  Icon(current.$1, color: primary),
                   const SizedBox(width: 8),
                   Expanded(
                     child: Text(
-                      'Cherry Blossom',
+                      current.$2,
                       style: theme.textTheme.titleMedium?.copyWith(
                         color: primary,
                         fontWeight: FontWeight.bold,
@@ -37,17 +62,23 @@ class LoyaltyCard extends StatelessWidget {
                 ],
               ),
               const SizedBox(height: 10),
-              const Text('0/5 porudžbina'),
+              Text(
+                highest
+                    ? 'Ukupno porudžbina: $count'
+                    : '$count/$target porudžbina',
+              ),
               const SizedBox(height: 6),
-              const LinearProgressIndicator(
-                value: 0,
+              LinearProgressIndicator(
+                value: highest ? 1.0 : count / target,
                 minHeight: 6,
                 backgroundColor: Colors.white,
-                borderRadius: BorderRadius.all(Radius.circular(6)),
+                borderRadius: const BorderRadius.all(Radius.circular(6)),
               ),
               const SizedBox(height: 6),
               Text(
-                'Još 5 do nivoa Cherry Lover',
+                highest
+                    ? 'Dostignut je najviši nivo!'
+                    : 'Još ${target - count} do nivoa ${LoyaltyScreen.levels[level + 1].$2}',
                 style: theme.textTheme.bodySmall,
               ),
               const SizedBox(height: 12),

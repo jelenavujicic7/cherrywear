@@ -1,7 +1,8 @@
 import 'package:flutter/material.dart';
 
 class LoyaltyScreen extends StatelessWidget {
-  const LoyaltyScreen({super.key});
+  const LoyaltyScreen({super.key, required this.currentLevel});
+  final int currentLevel;
 
   static const levels = [
     (
@@ -28,6 +29,10 @@ class LoyaltyScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final primary = theme.colorScheme.primary;
+    final orderedLevels = [
+      (currentLevel, levels[currentLevel]),
+      ...levels.indexed.where((entry) => entry.$1 != currentLevel),
+    ];
     return Scaffold(
       appBar: AppBar(title: const Text('CherryWear Club')),
       body: SafeArea(
@@ -45,13 +50,14 @@ class LoyaltyScreen extends StatelessWidget {
                 ),
                 const SizedBox(height: 8),
                 const Text(
-                  'Program uskoro počinje. Svaka uspešna porudžbina računaće se jednom, bez obzira na broj artikala.',
+                  'Svaka uspešna porudžbina računa se jednom, bez obzira na broj artikala.',
                 ),
                 const SizedBox(height: 20),
-                for (final (icon, name, range, benefit) in levels)
+                for (final (index, (icon, name, range, benefit))
+                    in orderedLevels)
                   Card(
                     elevation: 0,
-                    color: name == 'Cherry Blossom'
+                    color: index == currentLevel
                         ? const Color(0xFFFFDFE8)
                         : Colors.white,
                     margin: const EdgeInsets.only(bottom: 12),
@@ -68,6 +74,12 @@ class LoyaltyScreen extends StatelessWidget {
                                 child: Column(
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
+                                    if (index == currentLevel)
+                                      Text(
+                                        'Tvoj nivo',
+                                        style: theme.textTheme.labelMedium
+                                            ?.copyWith(color: primary),
+                                      ),
                                     Text(
                                       name,
                                       style: theme.textTheme.titleMedium

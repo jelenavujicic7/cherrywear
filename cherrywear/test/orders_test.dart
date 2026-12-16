@@ -3,6 +3,7 @@ import 'package:cherrywear/services/local_account_store.dart';
 import 'package:shared_preferences_platform_interface/in_memory_shared_preferences_async.dart';
 import 'package:shared_preferences_platform_interface/shared_preferences_async_platform_interface.dart';
 import 'package:cherrywear/main.dart';
+import 'package:cherrywear/providers/products_provider.dart';
 import 'package:cherrywear/providers/account_session.dart';
 import 'package:cherrywear/providers/cart_provider.dart';
 import 'package:cherrywear/screens/root_screen.dart';
@@ -12,6 +13,66 @@ import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
+  testWidgets('Loyalty kartica broji lokalne porudžbine po nalogu', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({});
+    await tester.pumpWidget(const MyApp());
+    final context = tester.element(find.byType(RootScreen));
+    final session = context.read<AccountSession>();
+    const email = 'ana@example.com';
+    await session.signIn((name: 'Ana', email: email));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Otvori meni'));
+    await tester.pumpAndSettle();
+    expect(find.text('0/5 porudžbina'), findsOneWidget);
+    for (var i = 1; i <= 11; i++) {
+      final order = LocalOrder(
+        created: DateTime.now(),
+        items: ['Komplet'],
+        quantities: {'sive': 2},
+        shipping: 'Besplatna',
+        total: '11.000 RSD',
+      );
+      await context.read<ProductsProvider>().placeOrder(email, order);
+      await tester.pumpAndSettle();
+      if (i == 5) {
+        expect(find.text('Cherry Lover'), findsOneWidget);
+        expect(find.text('5/11 porudžbina'), findsOneWidget);
+        await tester.tap(find.text('Pogledaj pogodnosti'));
+        await tester.pumpAndSettle();
+        final firstCard = find.byType(Card).first;
+        expect(
+          find.descendant(of: firstCard, matching: find.text('Cherry Lover')),
+          findsOneWidget,
+        );
+        expect(
+          find.descendant(of: firstCard, matching: find.text('Tvoj nivo')),
+          findsOneWidget,
+        );
+        expect(
+          tester.widget<Card>(find.widgetWithText(Card, 'Cherry Lover')).color,
+          const Color(0xFFFFDFE8),
+        );
+        expect(
+          tester
+              .widget<Card>(find.widgetWithText(Card, 'Cherry Blossom'))
+              .color,
+          Colors.white,
+        );
+        await tester.pageBack();
+        await tester.pumpAndSettle();
+        await tester.tap(find.byTooltip('Otvori meni'));
+        await tester.pumpAndSettle();
+      }
+    }
+    expect(find.text('Cherry Queen'), findsOneWidget);
+    expect(find.text('Ukupno porudžbina: 11'), findsOneWidget);
+    await session.signIn((name: 'Eva', email: 'eva@example.com'));
+    await tester.pumpAndSettle();
+    expect(find.text('0/5 porudžbina'), findsOneWidget);
+  });
+
   testWidgets('Iz potvrde o dodavanju otvara se korpa', (tester) async {
     SharedPreferences.setMockInitialValues({});
     await tester.pumpWidget(const MyApp());
@@ -22,6 +83,8 @@ void main() {
     ));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Pretraga'));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Sivi komplet'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Sivi komplet'));
     await tester.pumpAndSettle();
@@ -100,6 +163,13 @@ void main() {
       expect(find.text('Kartica'), findsNothing);
       if (usePayPal) await tap('PayPal');
       expect(fields, findsNWidgets(6));
+      await tap('Želim poklon pakovanje');
+      expect(find.text('Ukupno: 6.000 RSD'), findsOneWidget);
+      await tester.enterText(fields.last, 'Srećan rođendan!');
+      if (!usePayPal) {
+        await tap('Želim poklon pakovanje');
+        expect(find.text('Ukupno: 5.800 RSD'), findsOneWidget);
+      }
       await tap('Sačuvaj porudžbinu');
       final order = (await LocalOrders.load('ana@example.com')).single;
       expect(order.status, 'U obradi');
@@ -113,7 +183,7 @@ void main() {
       expect(await LocalOrders.load('eva@example.com'), isEmpty);
       expect(
         (await LocalOrders.load('ana@example.com')).single.total,
-        '5.800 RSD',
+        usePayPal ? '6.000 RSD' : '5.800 RSD',
       );
       await tester.tap(find.byTooltip('Otvori meni'));
       await tester.pumpAndSettle();
@@ -122,6 +192,14 @@ void main() {
       await tap('Porudžbina #1');
       expect(find.text('Sivi komplet · M · 1 × 5.500 RSD'), findsOneWidget);
       expect(find.text('Poštarina: 300 RSD'), findsOneWidget);
+      expect(
+        find.text('Poklon pakovanje: 200 RSD'),
+        usePayPal ? findsOneWidget : findsNothing,
+      );
+      expect(
+        find.text('Poruka za primaoca: Srećan rođendan!'),
+        usePayPal ? findsOneWidget : findsNothing,
+      );
     });
   }
 }

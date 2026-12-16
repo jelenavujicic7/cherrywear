@@ -1,8 +1,12 @@
+import 'dart:math';
+
 import '../widgets/banner_strip.dart';
 
 import 'package:provider/provider.dart';
 
 import '../providers/products_provider.dart';
+import '../providers/viewed_recently_provider.dart';
+import 'inner_screen/product_details.dart';
 
 import 'package:flutter/material.dart';
 import 'package:cherrywear/services/assets_manager.dart';
@@ -13,6 +17,28 @@ class HomeScreen extends StatelessWidget {
   const HomeScreen({super.key, required this.onSelectCategory});
 
   final ValueChanged<String> onSelectCategory;
+
+  void _surpriseMe(BuildContext context) {
+    final store = context.read<ProductsProvider>();
+    final available = store.getProducts
+        .where((product) => store.stock(product.productId) > 0)
+        .toList();
+    if (available.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Trenutno nema proizvoda na stanju.')),
+      );
+      return;
+    }
+    final product = available[Random().nextInt(available.length)];
+    context.read<ViewedProdProvider>().addOrRemoveFromViewedProd(
+      productId: product.productId,
+    );
+    Navigator.pushNamed(
+      context,
+      ProductDetailsScreen.routeName,
+      arguments: product.productId,
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -127,6 +153,19 @@ class HomeScreen extends StatelessWidget {
                         ),
                       ],
                     ),
+                  ),
+                ),
+                const SizedBox(height: 10),
+                SizedBox(
+                  width: double.infinity,
+                  child: OutlinedButton.icon(
+                    style: OutlinedButton.styleFrom(
+                      side: BorderSide(color: primary),
+                      minimumSize: const Size(0, 48),
+                    ),
+                    onPressed: () => _surpriseMe(context),
+                    icon: const Icon(Icons.auto_awesome_rounded, size: 20),
+                    label: const Text('Iznenadi me'),
                   ),
                 ),
                 const SizedBox(height: 28),

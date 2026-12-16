@@ -101,11 +101,12 @@ class HomeDrawer extends StatelessWidget {
               ),
               if (user != null)
                 LoyaltyCard(
-                  onTap: () {
+                  email: user.email,
+                  onTap: (level) {
                     Scaffold.of(context).closeDrawer();
                     navigator.push(
                       MaterialPageRoute<void>(
-                        builder: (_) => const LoyaltyScreen(),
+                        builder: (_) => LoyaltyScreen(currentLevel: level),
                       ),
                     );
                   },

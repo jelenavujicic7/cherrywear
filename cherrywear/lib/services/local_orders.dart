@@ -112,6 +112,11 @@ class LocalOrders {
   static String _key(String email) =>
       'cherrywear.orders.${email.trim().toLowerCase()}';
 
+  static Future<int> count(String email) async {
+    final prefs = await SharedPreferences.getInstance();
+    return prefs.getStringList(_key(email))?.length ?? 0;
+  }
+
   static Future<List<LocalOrder>> load(String email) async {
     final prefs = await SharedPreferences.getInstance();
     final entries = prefs.getStringList(_key(email)) ?? [];

@@ -8,6 +8,16 @@ import '../../services/account_validators.dart';
 import '../../services/local_account_store.dart';
 import '../../services/local_orders.dart';
 
+String formatRsd(num amount) {
+  final formatted = amount
+      .toStringAsFixed(0)
+      .replaceAllMapped(
+        RegExp(r'(\d)(?=(\d{3})+$)'),
+        (match) => '${match[1]}.',
+      );
+  return '$formatted RSD';
+}
+
 class CheckoutScreen extends StatefulWidget {
   const CheckoutScreen({
     super.key,
@@ -17,7 +27,7 @@ class CheckoutScreen extends StatefulWidget {
   });
   final Account user;
   final String shipping;
-  final String total;
+  final num total;
 
   @override
   State<CheckoutScreen> createState() => _CheckoutScreenState();
@@ -34,6 +44,11 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
       city = '',
       postal = '';
   bool usePayPal = false;
+  static const giftFee = 200;
+  bool giftWrap = false;
+  String giftMessage = '';
+  String get total => formatRsd(widget.total + (giftWrap ? giftFee : 0));
+  String get giftLine => 'Poklon pakovanje: ${formatRsd(giftFee)}';
   bool saving = false;
   bool failed = false;
 
@@ -54,9 +69,14 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
       final order = LocalOrder(
         quantities: quantities,
         created: DateTime.now(),
-        items: lines,
+        items: [
+          ...lines,
+          if (giftWrap) giftLine,
+          if (giftWrap && giftMessage.isNotEmpty)
+            'Poruka za primaoca: $giftMessage',
+        ],
         shipping: widget.shipping,
-        total: widget.total,
+        total: total,
         delivery: '$first $last\n$phone\n$address\n$postal $city',
         payment: usePayPal ? 'PayPal' : 'Gotovina pouzećem',
       );
@@ -223,6 +243,34 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                                     : 'Unesi 5 cifara.',
                               ),
                             ]),
+                            _section('Poklon pakovanje', [
+                              CheckboxListTile(
+                                contentPadding: EdgeInsets.zero,
+                                secondary: Icon(
+                                  Icons.card_giftcard,
+                                  color: Theme.of(context).colorScheme.primary,
+                                ),
+                                title: const Text('Želim poklon pakovanje'),
+                                subtitle: Text(
+                                  '+${formatRsd(giftFee)} po porudžbini',
+                                ),
+                                value: giftWrap,
+                                onChanged: (value) =>
+                                    setState(() => giftWrap = value ?? false),
+                              ),
+                              if (giftWrap)
+                                TextFormField(
+                                  decoration: const InputDecoration(
+                                    labelText: 'Poruka za primaoca (opciono)',
+                                    border: OutlineInputBorder(),
+                                  ),
+                                  maxLength: 200,
+                                  minLines: 2,
+                                  maxLines: 4,
+                                  onSaved: (value) =>
+                                      giftMessage = value!.trim(),
+                                ),
+                            ]),
                             _section('Način plaćanja', [
                               SegmentedButton<bool>(
                                 segments: const [
@@ -257,9 +305,10 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                                   child: Text(line),
                                 ),
                               const Divider(),
+                              if (giftWrap) Text(giftLine),
                               Text('Poštarina: ${widget.shipping}'),
                               Text(
-                                'Ukupno: ${widget.total}',
+                                'Ukupno: $total',
                                 style: Theme.of(context).textTheme.titleLarge,
                               ),
                             ]),
