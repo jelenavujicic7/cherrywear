@@ -1,4 +1,7 @@
+import '../root_screen.dart';
 import '../../widgets/require_login.dart';
+
+import '../../models/product_model.dart';
 
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
@@ -54,8 +57,8 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
                         controller: controller,
                         itemCount: images.length,
                         onPageChanged: (i) => setState(() => current = i),
-                        itemBuilder: (_, i) => Image.asset(
-                          images[i],
+                        itemBuilder: (_, i) => Image(
+                          image: shopImage(images[i]),
                           fit: BoxFit.contain,
                           semanticLabel:
                               '${product.productTitle}, slika ${i + 1} od ${images.length}',
@@ -97,11 +100,13 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
                                   ),
                                   child: ClipRRect(
                                     borderRadius: BorderRadius.circular(6),
-                                    child: Image.asset(
-                                      images[i],
+                                    child: Image(
+                                      image: ResizeImage(
+                                        shopImage(images[i]),
+                                        width: 160,
+                                      ),
                                       width: 48,
                                       height: 60,
-                                      cacheWidth: 160,
                                       fit: BoxFit.cover,
                                     ),
                                   ),
@@ -157,7 +162,8 @@ class _ProductOptionsState extends State<_ProductOptions> {
 
   @override
   Widget build(BuildContext context) {
-    final provider = context.read<ProductsProvider>();
+    final provider = context.watch<ProductsProvider>();
+    final stock = provider.stock(widget.id);
     final selection = provider.selectionFor(widget.id);
     final theme = Theme.of(context);
     final heading = theme.textTheme.titleMedium;
@@ -278,41 +284,65 @@ class _ProductOptionsState extends State<_ProductOptions> {
         SizedBox(
           width: double.infinity,
           child: FilledButton.icon(
-            onPressed: () async {
-              if (widget.isSet && selection.size == null) {
-                setState(() => _showSizeError = true);
-                return;
-              }
-              final loggedIn = await requireLogin(
-                context,
-                'Da biste dodali proizvod u korpu, morate da se prijavite.',
-              );
-              if (!context.mounted || !loggedIn) return;
-              final messenger = ScaffoldMessenger.of(context);
-              messenger.hideCurrentSnackBar();
-              try {
-                context.read<CartProvider>().addProductToCart(
-                  productId: widget.id,
-                  size: selection.size,
-                  qty: selection.quantity,
-                );
-              } on RangeError {
-                messenger.showSnackBar(
-                  const SnackBar(content: Text('Najviše 99 komada po stavci.')),
-                );
-                return;
-              }
-              messenger.showSnackBar(
-                const SnackBar(content: Text('Dodato u korpu.')),
-              );
-            },
+            onPressed: stock <= 0
+                ? null
+                : () async {
+                    if (widget.isSet && selection.size == null) {
+                      setState(() => _showSizeError = true);
+                      return;
+                    }
+                    final loggedIn = await requireLogin(
+                      context,
+                      'Da biste dodali proizvod u korpu, morate da se prijavite.',
+                    );
+                    if (!context.mounted || !loggedIn) return;
+                    final messenger = ScaffoldMessenger.of(context);
+                    messenger.hideCurrentSnackBar();
+                    try {
+                      final cart = context.read<CartProvider>();
+                      final already = cart.getCartitems.values
+                          .where((item) => item.productId == widget.id)
+                          .fold<int>(0, (n, item) => n + item.quantity);
+                      if (already + selection.quantity > stock) {
+                        messenger.showSnackBar(
+                          SnackBar(
+                            content: Text(
+                              'Na stanju: $stock. U korpi: $already.',
+                            ),
+                          ),
+                        );
+                        return;
+                      }
+                      cart.addProductToCart(
+                        productId: widget.id,
+                        size: selection.size,
+                        qty: selection.quantity,
+                      );
+                    } on RangeError {
+                      messenger.showSnackBar(
+                        const SnackBar(
+                          content: Text('Najviše 99 komada po stavci.'),
+                        ),
+                      );
+                      return;
+                    }
+                    messenger.showSnackBar(
+                      const SnackBar(
+                        content: Text('Dodato u korpu.'),
+                        action: SnackBarAction(
+                          label: 'Idi u korpu',
+                          onPressed: RootScreen.openCart,
+                        ),
+                      ),
+                    );
+                  },
             style: FilledButton.styleFrom(
               minimumSize: const Size(0, 48),
               backgroundColor: primary,
               foregroundColor: Colors.white,
             ),
             icon: const Icon(Icons.shopping_bag_outlined),
-            label: const Text('Dodaj u korpu'),
+            label: Text(stock <= 0 ? 'Nema na stanju' : 'Dodaj u korpu'),
           ),
         ),
       ],

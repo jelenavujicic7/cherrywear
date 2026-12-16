@@ -1,3 +1,4 @@
+import '../../models/product_model.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:cherrywear/models/cart_model.dart';
@@ -45,8 +46,8 @@ class CartWidget extends StatelessWidget {
                   children: [
                     ClipRRect(
                       borderRadius: BorderRadius.circular(12.0),
-                      child: Image.asset(
-                        getCurrProduct.productImage,
+                      child: Image(
+                        image: shopImage(getCurrProduct.productImage),
                         height: size.height * 0.2,
                         width: size.height * 0.2,
                         fit: BoxFit.contain,

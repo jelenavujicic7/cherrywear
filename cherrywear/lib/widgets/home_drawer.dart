@@ -1,3 +1,5 @@
+
+import '../screens/management.dart';
 import '../screens/inner_screen/view_recently.dart';
 import 'edit_account.dart';
 import 'loyalty_card.dart';
@@ -127,6 +129,36 @@ class HomeDrawer extends StatelessWidget {
                   ),
                 ),
               ] else ...[
+                if (session.canEditProducts)
+                  entry(
+                    Icons.inventory_2_outlined,
+                    'Upravljanje proizvodima',
+                    () => navigator.push(
+                      MaterialPageRoute<void>(
+                        builder: (_) => const ManageProducts(),
+                      ),
+                    ),
+                  ),
+                if (session.role == Role.admin)
+                  entry(
+                    Icons.panorama_outlined,
+                    'Upravljanje banerima',
+                    () => navigator.push(
+                      MaterialPageRoute<void>(
+                        builder: (_) => const ManageBanners(),
+                      ),
+                    ),
+                  ),
+                if (session.role == Role.owner)
+                  entry(
+                    Icons.local_shipping_outlined,
+                    'Sve porudžbine',
+                    () => navigator.push(
+                      MaterialPageRoute<void>(
+                        builder: (_) => const ManageOrders(),
+                      ),
+                    ),
+                  ),
                 entry(Icons.edit_outlined, 'Izmeni podatke', () {
                   ScaffoldMessenger.of(context).removeCurrentSnackBar();
                   navigator.push(

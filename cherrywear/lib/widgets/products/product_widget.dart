@@ -13,7 +13,7 @@ class ProductWidget extends StatelessWidget {
   final String productId;
   @override
   Widget build(BuildContext context) {
-    final product = context.read<ProductsProvider>().findByProductId(productId);
+    final product = context.watch<ProductsProvider>().findByProductId(productId);
     if (product == null) return const SizedBox.shrink();
     return Material(
       color: Colors.white,
@@ -36,7 +36,7 @@ class ProductWidget extends StatelessWidget {
             Expanded(
               child: Ink.image(
                 image: ResizeImage(
-                  AssetImage(product.productImage),
+                  shopImage(product.productImage),
                   width: 640,
                 ),
                 fit: BoxFit.cover,

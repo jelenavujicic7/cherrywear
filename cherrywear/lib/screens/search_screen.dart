@@ -37,7 +37,7 @@ class _SearchScreenState extends State<SearchScreen> {
             onPressed: scaffold.openDrawer,
           )
         : null;
-    final provider = context.read<ProductsProvider>();
+    final provider = context.watch<ProductsProvider>();
     final categoryProducts = category == 'Sve'
         ? provider.getProducts
         : provider.findByCategory(categoryName: category);
@@ -163,7 +163,7 @@ class _SearchScreenState extends State<SearchScreen> {
                         padding: const EdgeInsets.fromLTRB(16, 0, 16, 20),
                         sliver: SliverLayoutBuilder(
                           builder: (context, constraints) {
-                            if (category == 'Neseseri') {
+                            if (category == 'Neseseri' && categoryProducts.isEmpty) {
                               return SliverFillRemaining(
                                 hasScrollBody: false,
                                 child: Column(

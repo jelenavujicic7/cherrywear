@@ -10,12 +10,21 @@ import 'search_screen.dart';
 class RootScreen extends StatefulWidget {
   const RootScreen({super.key});
 
+  static final navigationKey = GlobalKey<_RootScreenState>();
+
+  static void openCart() {
+    final root = navigationKey.currentState;
+    if (root == null) return;
+    Navigator.of(root.context).popUntil((route) => route.isFirst);
+    root._selectScreen(2);
+  }
+
   @override
   State<RootScreen> createState() => _RootScreenState();
 }
 
 class _RootScreenState extends State<RootScreen> {
-  String initialCategory = 'Sve';
+  SearchScreen searchScreen = const SearchScreen();
   int currentScreen = 0;
   late final PageController controller;
 
@@ -25,8 +34,16 @@ class _RootScreenState extends State<RootScreen> {
     controller = PageController(initialPage: currentScreen);
   }
 
-  void _selectScreen(int index) {
-    setState(() => currentScreen = index);
+  void _selectScreen(int index, {String category = 'Sve'}) {
+    setState(() {
+      if (index == 1) {
+        searchScreen = SearchScreen(
+          key: UniqueKey(),
+          initialCategory: category,
+        );
+      }
+      currentScreen = index;
+    });
     controller.jumpToPage(index);
   }
 
@@ -39,26 +56,16 @@ class _RootScreenState extends State<RootScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      drawer: HomeDrawer(
-        onShowProducts: () {
-          initialCategory = 'Sve';
-          _selectScreen(1);
-        },
-      ),
+      drawer: HomeDrawer(onShowProducts: () => _selectScreen(1)),
       body: PageView(
         physics: const NeverScrollableScrollPhysics(),
         controller: controller,
         children: [
           HomeScreen(
-            onSelectCategory: (category) {
-              initialCategory = category;
-              _selectScreen(1);
-            },
+            onSelectCategory: (category) =>
+                _selectScreen(1, category: category),
           ),
-          SearchScreen(
-            key: ValueKey(initialCategory),
-            initialCategory: initialCategory,
-          ),
+          searchScreen,
           CartScreen(onShowProducts: () => _selectScreen(1)),
         ],
       ),

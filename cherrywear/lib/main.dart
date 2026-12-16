@@ -13,12 +13,16 @@ import 'screens/inner_screen/wishlist.dart';
 import 'screens/inner_screen/view_recently.dart';
 import 'providers/viewed_recently_provider.dart';
 
-void main() {
-  runApp(const MyApp());
+import 'package:shared_preferences/shared_preferences.dart';
+
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  runApp(MyApp(prefs: await SharedPreferences.getInstance()));
 }
 
 class MyApp extends StatelessWidget {
-  const MyApp({super.key});
+  const MyApp({super.key, this.prefs});
+  final SharedPreferences? prefs;
 
   @override
   Widget build(BuildContext context) {
@@ -26,10 +30,14 @@ class MyApp extends StatelessWidget {
     const blush = Color(0xFFFFF0F3);
     return MultiProvider(
       providers: [
-        Provider(create: (_) => ProductsProvider()),
         ChangeNotifierProvider(create: (_) => AccountSession()),
         ChangeNotifierProvider(
-          create: (context) => ViewedProdProvider(context.read<AccountSession>()),
+          create: (context) =>
+              ProductsProvider(context.read<AccountSession>(), prefs),
+        ),
+        ChangeNotifierProvider(
+          create: (context) =>
+              ViewedProdProvider(context.read<AccountSession>()),
         ),
         ChangeNotifierProvider(
           create: (context) => CartProvider(context.read<AccountSession>()),
@@ -52,7 +60,7 @@ class MyApp extends StatelessWidget {
           scaffoldBackgroundColor: blush,
           useMaterial3: true,
         ),
-        home: const RootScreen(),
+        home: RootScreen(key: RootScreen.navigationKey),
       ),
     );
   }

@@ -1,5 +1,7 @@
 import 'dart:typed_data';
 
+import '../services/staff_accounts.dart';
+
 import '../services/local_account_store.dart';
 
 import 'package:flutter/material.dart';
@@ -9,7 +11,18 @@ import 'wishlist_provider.dart';
 
 typedef Account = ({String name, String email});
 
+enum Role { customer, admin, owner } 
+
 class AccountSession extends ChangeNotifier {
+  Role _role = Role.customer;
+  Role get role => _role;
+  bool get canEditProducts => _role != Role.customer;
+
+  Future<void> signInStaff(StaffAccount staff) => _start((
+    name: staff.name,
+    email: staff.email,
+  ), staff.email == StaffAccount.adminEmail ? Role.admin : Role.owner);
+
   Account? _user;
   Account? get user => _user;
   final wishlist = WishlistProvider();
@@ -19,13 +32,20 @@ class AccountSession extends ChangeNotifier {
 
   Future<void> openAuth(BuildContext context, Widget screen) async {
     final account = await Navigator.of(context)
-        .push<Account>(MaterialPageRoute(builder: (_) => screen));
+        .push<Object>(MaterialPageRoute<Object>(builder: (_) => screen));
     if (account == null || !context.mounted) return;
-    await signIn(account);
+    if (account is StaffAccount) {
+      await signInStaff(account);
+    } else if (account is Account) {
+      await signIn(account);
+    }
   }
 
-  Future<void> signIn(Account account) async {
+  Future<void> signIn(Account account) => _start(account, Role.customer);
+
+  Future<void> _start(Account account, Role role) async {
     final prefs = await SharedPreferences.getInstance();
+    _role = role;
     _photo = null;
     _user = account;
     wishlist.loadForAccount(account.email, prefs);
@@ -41,6 +61,7 @@ class AccountSession extends ChangeNotifier {
   }
 
   void logout() {
+    _role = Role.customer;
     _user = null;
     _photo = null;
     wishlist.detachAccount();

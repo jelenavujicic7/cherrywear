@@ -17,7 +17,7 @@ void main() {
     cart.addProductToCart(productId: 'zebra');
     expect(cart.getCartitems.length, 3);
     expect(cart.getQty(), 5);
-    expect(cart.getTotal(productsProvider: ProductsProvider()), 25000);
+    expect(cart.getTotal(productsProvider: ProductsProvider()), 4 * 5500 + 2999);
     cart.updateQty(productId: 'sive', size: 'M', qty: 1);
     cart.removeOneItem(productId: 'sive', size: 'L');
     expect(cart.isProdinCart(productId: 'sive', size: 'M'), isTrue);

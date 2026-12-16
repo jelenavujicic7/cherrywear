@@ -3,6 +3,7 @@ import 'dart:typed_data';
 import 'package:flutter/material.dart';
 
 import '../../services/account_validators.dart';
+import '../../services/staff_accounts.dart';
 import '../../services/local_account_store.dart';
 import '../../services/my_app_functions.dart' show MyAppFunctions;
 import '../../widgets/auth/image_picker_widget.dart';
@@ -141,7 +142,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
                 onChanged: (value) => _email = value.trim(),
                 textInputAction: TextInputAction.next,
                 autovalidateMode: AutovalidateMode.onUserInteraction,
-                validator: AccountValidators.email,
+                validator: (value) => StaffAccount.reserved(value ?? '')
+                    ? 'Ova e-mail adresa je rezervisana.'
+                    : AccountValidators.email(value),
               ),
               const SizedBox(height: 16),
               TextFormField(

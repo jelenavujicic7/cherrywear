@@ -30,7 +30,7 @@ void main() {
         providers: [
           ChangeNotifierProvider.value(value: session),
           ChangeNotifierProvider.value(value: cart),
-          Provider(create: (_) => ProductsProvider()),
+          ChangeNotifierProvider(create: (_) => ProductsProvider()),
         ],
         child: MaterialApp(
           home: CartScreen(onShowProducts: () => opened = true),

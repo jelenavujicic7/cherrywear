@@ -12,6 +12,33 @@ import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
+  testWidgets('Iz potvrde o dodavanju otvara se korpa', (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    await tester.pumpWidget(const MyApp());
+    final context = tester.element(find.byType(RootScreen));
+    await context.read<AccountSession>().signIn((
+      name: 'Ana',
+      email: 'ana@example.com',
+    ));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Pretraga'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Sivi komplet'));
+    await tester.pumpAndSettle();
+    for (final label in ['M', 'Dodaj u korpu', 'Idi u korpu']) {
+      await tester.ensureVisible(find.text(label));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(label));
+      await tester.pumpAndSettle();
+    }
+    expect(
+      tester.widget<NavigationBar>(find.byType(NavigationBar)).selectedIndex,
+      2,
+    );
+    expect(find.text('Sivi komplet'), findsOneWidget);
+    expect(find.text('Nastavi na checkout'), findsOneWidget);
+  });
+
   test('Prikaz načina plaćanja iz starijih porudžbina', () {
     for (final method in ['Kartica', 'PayPal']) {
       final old = LocalOrder(
@@ -75,6 +102,7 @@ void main() {
       expect(fields, findsNWidgets(6));
       await tap('Sačuvaj porudžbinu');
       final order = (await LocalOrders.load('ana@example.com')).single;
+      expect(order.status, 'U obradi');
       expect(order.delivery, contains('Ulica 2'));
       expect(order.payment, usePayPal ? 'PayPal' : 'Gotovina pouzećem');
       expect(

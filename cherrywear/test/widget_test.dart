@@ -1,30 +1,27 @@
-// This is a basic Flutter widget test.
-//
-// To perform an interaction with a widget in your test, use the WidgetTester
-// utility in the flutter_test package. For example, you can send tap and scroll
-// gestures. You can also use WidgetTester to find child widgets in the widget
-// tree, read text, and verify that the values of widget properties are correct.
-
-import 'package:flutter/material.dart';
+import 'package:cherrywear/services/staff_accounts.dart';
+import 'package:cherrywear/providers/account_session.dart';
+import 'package:cherrywear/providers/products_provider.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:cherrywear/main.dart';
 
 void main() {
-  testWidgets('Counter increments smoke test', (WidgetTester tester) async {
-    // Build our app and trigger a frame.
-    await tester.pumpWidget(const MyApp());
-
-    // Verify that our counter starts at 0.
-    expect(find.text('0'), findsOneWidget);
-    expect(find.text('1'), findsNothing);
-
-    // Tap the '+' icon and trigger a frame.
-    await tester.tap(find.byIcon(Icons.add));
-    await tester.pump();
-
-    // Verify that our counter has incremented.
-    expect(find.text('0'), findsNothing);
-    expect(find.text('1'), findsOneWidget);
+  testWidgets('Gost vidi smenu sačuvanih banera', (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    final prefs = await SharedPreferences.getInstance();
+    final session = AccountSession();
+    await session.signInStaff(
+      StaffAccount.authenticate(StaffAccount.adminEmail, 'Admin!26')!,
+    );
+    final store = ProductsProvider(session, prefs);
+    await store.addBanner('assets/user/logo.png');
+    await store.addBanner(store.getProducts.first.productImage);
+    await tester.pumpWidget(MyApp(prefs: prefs));
+    await tester.pumpAndSettle();
+    expect(find.bySemanticsLabel('Baner 1 od 2'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 5));
+    await tester.pumpAndSettle();
+    expect(find.bySemanticsLabel('Baner 2 od 2'), findsOneWidget);
   });
 }

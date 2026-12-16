@@ -40,7 +40,7 @@ void main() {
     await tester.pumpWidget(
       MultiProvider(
         providers: [
-          Provider(create: (_) => ProductsProvider()),
+          ChangeNotifierProvider(create: (_) => ProductsProvider()),
           ChangeNotifierProvider.value(value: session),
         ],
         child: const MaterialApp(home: SearchScreen()),
@@ -99,7 +99,7 @@ void main() {
       MultiProvider(
         providers: [
           ChangeNotifierProvider(create: (_) => AccountSession()),
-          Provider(create: (_) => ProductsProvider()),
+          ChangeNotifierProvider(create: (_) => ProductsProvider()),
         ],
         child: const MaterialApp(home: SearchScreen()),
       ),
@@ -116,22 +116,22 @@ void main() {
         .widget<ProductWidget>(find.byType(ProductWidget).first)
         .productId;
     await sortBy('Cena rastuće');
-    expect(firstId(), 'zebra');
+    expect(firstId(), 'kroko');
     await sortBy('Cena opadajuće');
-    expect(firstId(), 'sive');
+    expect(firstId(), 'lila');
     await sortBy('Cena rastuće');
     await tester.tap(find.text('Kompleti'));
     await tester.pumpAndSettle();
-    expect(firstId(), 'sive');
+    expect(firstId(), 'crne');
     await tester.tap(find.text('Sve'));
     await tester.pumpAndSettle();
-    expect(firstId(), 'zebra');
+    expect(firstId(), 'kroko');
   });
   testWidgets('Pretraga po nazivu unutar kategorije', (tester) async {
     await tester.pumpWidget(
       ChangeNotifierProvider(
         create: (_) => AccountSession(),
-        child: Provider.value(
+        child: ChangeNotifierProvider.value(
           value: ProductsProvider(),
           child: const MaterialApp(home: SearchScreen()),
         ),
@@ -181,7 +181,7 @@ void main() {
           ChangeNotifierProvider.value(value: cart),
           ChangeNotifierProvider(create: (_) => ViewedProdProvider(session)),
         ],
-        child: Provider.value(
+        child: ChangeNotifierProvider.value(
           value: provider,
           child: MaterialApp(
             home: const SearchScreen(),

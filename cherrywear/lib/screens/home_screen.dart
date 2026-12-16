@@ -1,3 +1,9 @@
+import '../widgets/banner_strip.dart';
+
+import 'package:provider/provider.dart';
+
+import '../providers/products_provider.dart';
+
 import 'package:flutter/material.dart';
 import 'package:cherrywear/services/assets_manager.dart';
 import 'package:cherrywear/widgets/subtitle_text.dart';
@@ -11,6 +17,10 @@ class HomeScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final primary = Theme.of(context).colorScheme.primary;
+    final hasBags = context
+        .watch<ProductsProvider>()
+        .findByCategory(categoryName: 'Neseseri')
+        .isNotEmpty;
     return Scaffold(
       appBar: AppBar(
         leading: IconButton(
@@ -34,6 +44,7 @@ class HomeScreen extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
+                const BannerStrip(),
                 TitlesTextWidget(
                   label: 'Jedan komplet, više kombinacija',
                   fontSize: 24,
@@ -119,7 +130,10 @@ class HomeScreen extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: 28),
-                TitlesTextWidget(label: 'Uskoro u ponudi', color: primary),
+                TitlesTextWidget(
+                  label: hasBags ? 'U ponudi' : 'Uskoro u ponudi',
+                  color: primary,
+                ),
                 const SizedBox(height: 6),
                 const SubtitleTextWidget(label: 'Cherrywear neseseri'),
                 const SizedBox(height: 12),

@@ -58,7 +58,7 @@ class _OrdersScreenState extends State<OrdersScreen> {
                       style: TextStyle(color: primary),
                     ),
                     subtitle: Text(
-                      '${date.day}.${date.month}.${date.year}. • $time\nUkupno: ${order.total}',
+                      '${date.day}.${date.month}.${date.year}. • $time • ${order.status}\nUkupno: ${order.total}',
                     ),
                     expandedCrossAxisAlignment: CrossAxisAlignment.start,
                     childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),

@@ -46,7 +46,13 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
     if (session.user != widget.user || items.isEmpty) return;
     setState(() => saving = true);
     try {
+      final quantities = <String, int>{};
+      for (final item in items.values) {
+        quantities[item.productId] =
+            (quantities[item.productId] ?? 0) + item.quantity;
+      }
       final order = LocalOrder(
+        quantities: quantities,
         created: DateTime.now(),
         items: lines,
         shipping: widget.shipping,
@@ -54,9 +60,20 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
         delivery: '$first $last\n$phone\n$address\n$postal $city',
         payment: usePayPal ? 'PayPal' : 'Gotovina pouzećem',
       );
-      final saved = await LocalOrders.save(widget.user.email, order);
-      if (!saved) throw StateError('Čuvanje nije uspelo');
+      final saved = await context.read<ProductsProvider>().placeOrder(
+        widget.user.email,
+        order,
+      );
       if (!mounted) return;
+      if (!saved) {
+        setState(() => saving = false);
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Nema dovoljno zaliha. Proverite količine u korpi.'),
+          ),
+        );
+        return;
+      }
       final current = cart.getCartitems;
       if (session.user == widget.user &&
           current.length == items.length &&

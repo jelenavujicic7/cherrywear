@@ -21,6 +21,12 @@ void main() {
       }
       await tester.tap(find.text('Početna'));
       await tester.pumpAndSettle();
+      await tester.tap(find.text('Pretraga'));
+      await tester.pumpAndSettle();
+      final all = find.widgetWithText(ChoiceChip, 'Sve');
+      expect(tester.widget<ChoiceChip>(all).selected, isTrue);
+      await tester.tap(find.text('Početna'));
+      await tester.pumpAndSettle();
     }
   });
 }
