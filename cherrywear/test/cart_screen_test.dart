@@ -48,7 +48,12 @@ void main() {
     await tester.pumpAndSettle();
     expect(cart.getCartitems.values.single.size, 'L');
     expect(cart.getQty(), 2);
-    cart.updateQty(productId: 'sive', size: 'L', qty: 1);
+    await tester.tap(find.byTooltip('Povećaj količinu'));
+    await tester.pumpAndSettle();
+    expect(cart.getQty(), 3);
+    await tester.tap(find.byTooltip('Smanji količinu'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Smanji količinu'));
     await tester.pumpAndSettle();
     expect(find.text('300 RSD'), findsOneWidget);
     expect(find.text('5.800 RSD'), findsOneWidget);

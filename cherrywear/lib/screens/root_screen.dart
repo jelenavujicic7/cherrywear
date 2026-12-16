@@ -69,30 +69,49 @@ class _RootScreenState extends State<RootScreen> {
           CartScreen(onShowProducts: () => _selectScreen(1)),
         ],
       ),
-      bottomNavigationBar: NavigationBar(
-        selectedIndex: currentScreen,
-        backgroundColor: const Color(0xFFFFE4EB),
-        indicatorColor: const Color(0xFFF7C5D3),
-        elevation: 8,
-        height: kBottomNavigationBarHeight,
-        onDestinationSelected: _selectScreen,
-        destinations: const [
-          NavigationDestination(
-            selectedIcon: Icon(Icons.home_rounded),
-            icon: Icon(Icons.home_outlined),
-            label: 'Početna',
+      bottomNavigationBar: SafeArea(
+        top: false,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+          child: Container(
+            clipBehavior: Clip.antiAlias,
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(28),
+              boxShadow: const [
+                BoxShadow(
+                  color: Color(0x299B1738),
+                  blurRadius: 14,
+                  offset: Offset(0, 4),
+                ),
+              ],
+            ),
+            child: NavigationBar(
+              selectedIndex: currentScreen,
+              backgroundColor: Colors.white,
+              indicatorColor: const Color(0xFFFFE4EB),
+              elevation: 0,
+              height: 64,
+              onDestinationSelected: _selectScreen,
+              destinations: const [
+                NavigationDestination(
+                  selectedIcon: Icon(Icons.home_rounded),
+                  icon: Icon(Icons.home_outlined),
+                  label: 'Početna',
+                ),
+                NavigationDestination(
+                  selectedIcon: Icon(Icons.search_rounded),
+                  icon: Icon(Icons.search_outlined),
+                  label: 'Pretraga',
+                ),
+                NavigationDestination(
+                  selectedIcon: _CartIcon(Icons.shopping_bag_rounded),
+                  icon: _CartIcon(Icons.shopping_bag_outlined),
+                  label: 'Korpa',
+                ),
+              ],
+            ),
           ),
-          NavigationDestination(
-            selectedIcon: Icon(Icons.search_rounded),
-            icon: Icon(Icons.search_outlined),
-            label: 'Pretraga',
-          ),
-          NavigationDestination(
-            selectedIcon: _CartIcon(Icons.shopping_bag_rounded),
-            icon: _CartIcon(Icons.shopping_bag_outlined),
-            label: 'Korpa',
-          ),
-        ],
+        ),
       ),
     );
   }

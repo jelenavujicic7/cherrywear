@@ -17,6 +17,9 @@ class ProductWidget extends StatelessWidget {
     if (product == null) return const SizedBox.shrink();
     return Material(
       color: Colors.white,
+      elevation: 2,
+      shadowColor: const Color(0x55302328),
+      surfaceTintColor: Colors.transparent,
       borderRadius: BorderRadius.circular(16),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
@@ -40,9 +43,38 @@ class ProductWidget extends StatelessWidget {
                   width: 640,
                 ),
                 fit: BoxFit.cover,
-                child: Align(
-                  alignment: Alignment.topRight,
-                  child: HeartButtonWidget(productId: productId),
+                child: Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    if (productId == 'sive')
+                      Positioned(
+                        top: 10,
+                        left: 10,
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 9,
+                            vertical: 4,
+                          ),
+                          decoration: BoxDecoration(
+                            color: Theme.of(context).colorScheme.primary,
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          child: const Text(
+                            'NOVO',
+                            style: TextStyle(
+                              color: Colors.white,
+                              fontSize: 11,
+                              fontWeight: FontWeight.w700,
+                              letterSpacing: 0.6,
+                            ),
+                          ),
+                        ),
+                      ),
+                    Align(
+                      alignment: Alignment.topRight,
+                      child: HeartButtonWidget(productId: productId),
+                    ),
+                  ],
                 ),
               ),
             ),

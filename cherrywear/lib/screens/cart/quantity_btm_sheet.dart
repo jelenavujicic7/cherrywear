@@ -2,54 +2,49 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:cherrywear/models/cart_model.dart';
 import 'package:cherrywear/providers/cart_provider.dart';
-import 'package:cherrywear/widgets/subtitle_text.dart';
 
-class QuantityBottomSheetWidget extends StatelessWidget {
-  const QuantityBottomSheetWidget({super.key, required this.cartModel});
+class QuantitySelector extends StatelessWidget {
+  const QuantitySelector({super.key, required this.cartModel});
 
   final CartModel cartModel;
+
   @override
   Widget build(BuildContext context) {
-    final cartProvider = Provider.of<CartProvider>(context);
-    return Column(
-      children: [
-        const SizedBox(
-          height: 20,
-        ),
-        Container(
-          height: 6,
-          width: 50,
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(12.0),
-            color: Theme.of(context).colorScheme.primary,
+    final quantity = cartModel.quantity;
+    void changeQuantity(int value) {
+      context.read<CartProvider>().updateQty(
+        productId: cartModel.productId,
+        size: cartModel.size,
+        qty: value,
+      );
+    }
+
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: const Color(0xFFFFF0F3),
+        borderRadius: BorderRadius.circular(24),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          IconButton(
+            tooltip: 'Smanji količinu',
+            icon: const Icon(Icons.remove, size: 18),
+            onPressed: quantity > 1 ? () => changeQuantity(quantity - 1) : null,
           ),
-        ),
-        const SizedBox(
-          height: 20,
-        ),
-        Expanded(
-          child: ListView.builder(
-              // physics: NeverScrollableScrollPhysics(),
-              // shrinkWrap: true,
-              itemCount: 25,
-              itemBuilder: (context, index) {
-                return InkWell(
-                  onTap: () {
-                    cartProvider.updateQty(
-                        productId: cartModel.productId,
-                        size: cartModel.size,
-                        qty: index + 1);
-                    Navigator.pop(context);
-                  },
-                  child: Center(
-                      child: Padding(
-                    padding: const EdgeInsets.all(4.0),
-                    child: SubtitleTextWidget(label: "${index + 1}"),
-                  )),
-                );
-              }),
-        ),
-      ],
+          Text(
+            '$quantity',
+            style: const TextStyle(fontWeight: FontWeight.bold),
+          ),
+          IconButton(
+            tooltip: 'Povećaj količinu',
+            icon: const Icon(Icons.add, size: 18),
+            onPressed: quantity < 99
+                ? () => changeQuantity(quantity + 1)
+                : null,
+          ),
+        ],
+      ),
     );
   }
 }

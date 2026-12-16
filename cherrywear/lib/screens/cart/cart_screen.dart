@@ -69,7 +69,7 @@ class CartScreen extends StatelessWidget {
           child: ListView.separated(
             padding: const EdgeInsets.all(12),
             itemCount: items.length,
-            separatorBuilder: (_, _) => const Divider(),
+            separatorBuilder: (_, _) => const SizedBox(height: 12),
             itemBuilder: (context, index) => ChangeNotifierProvider.value(
               key: ValueKey(items[index].cartId),
               value: items[index],
