@@ -292,7 +292,8 @@ class ManageBanners extends StatelessWidget {
   const ManageBanners({super.key});
   @override
   Widget build(BuildContext context) {
-    if (context.watch<AccountSession>().role != Role.admin) {
+    final session = context.watch<AccountSession>();
+    if (!session.canDeleteBanners) {
       return const Scaffold();
     }
     final store = context.watch<ProductsProvider>();
@@ -306,14 +307,15 @@ class ManageBanners extends StatelessWidget {
             'Baneri se smenjuju na početnoj stranici svakih 5 sekundi. Izaberite široku sliku do 1,5 MB.',
           ),
           const SizedBox(height: 16),
-          FilledButton.icon(
-            icon: const Icon(Icons.add_photo_alternate_outlined),
-            label: const Text('Dodaj baner'),
-            onPressed: () => _run(context, () async {
-              final image = await _pick();
-              if (image != null) await store.addBanner(image);
-            }),
-          ),
+          if (session.role == Role.admin)
+            FilledButton.icon(
+              icon: const Icon(Icons.add_photo_alternate_outlined),
+              label: const Text('Dodaj baner'),
+              onPressed: () => _run(context, () async {
+                final image = await _pick();
+                if (image != null) await store.addBanner(image);
+              }),
+            ),
           for (int i = 0; i < images.length; i++)
             Card(
               child: Column(

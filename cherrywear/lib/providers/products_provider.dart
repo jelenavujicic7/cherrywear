@@ -100,7 +100,7 @@ class ProductsProvider extends ChangeNotifier {
   }
 
   Future<void> deleteBanner(int index) async {
-    if (_session?.role != Role.admin) throw StateError('Nema pristupa.');
+    if (_session?.canDeleteBanners != true) throw StateError('Nema pristupa.');
     await _commit(banners: [..._banners]..removeAt(index));
   }
 

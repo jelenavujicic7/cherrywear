@@ -140,7 +140,7 @@ class HomeDrawer extends StatelessWidget {
                       ),
                     ),
                   ),
-                if (session.role == Role.admin)
+                if (session.canDeleteBanners)
                   entry(
                     Icons.panorama_outlined,
                     'Upravljanje banerima',

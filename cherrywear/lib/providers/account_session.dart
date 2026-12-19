@@ -17,6 +17,7 @@ class AccountSession extends ChangeNotifier {
   Role _role = Role.customer;
   Role get role => _role;
   bool get canEditProducts => _role != Role.customer;
+  bool get canDeleteBanners => _role == Role.admin || _role == Role.owner;
 
   Future<void> signInStaff(StaffAccount staff) => _start((
     name: staff.name,

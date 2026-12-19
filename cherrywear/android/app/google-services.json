@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "330196060285",
+    "project_id": "cherrywear",
+    "storage_bucket": "cherrywear.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:330196060285:android:5d52c5724c628bf601c914",
+        "android_client_info": {
+          "package_name": "com.example.cherrywear"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAnQtFum1NSIGeRkAJ59ygttOBXFhzxx9U"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

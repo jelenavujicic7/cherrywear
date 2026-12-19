@@ -34,13 +34,15 @@ void main() {
     await store.saveProduct(item);
     expect(store.stock('nov'), 0);
     await store.addBanner(item.productImage);
+    await store.addBanner(item.productImage);
     await expectLater(store.deleteProduct('nov'), throwsStateError);
     await expectLater(store.setStock('nov', 2), throwsStateError);
     await expectLater(LocalOrders.all(session), throwsStateError);
     await session.signInStaff(
       StaffAccount.authenticate(StaffAccount.ownerEmail, 'Vlasnik!26')!,
     );
-    await expectLater(store.deleteBanner(0), throwsStateError);
+    await expectLater(store.addBanner(item.productImage), throwsStateError);
+    await store.deleteBanner(0);
     await store.setStock('nov', 3);
     await store.saveProduct(item);
     expect(store.stock('nov'), 3);
@@ -101,14 +103,18 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.byTooltip('Otvori meni'));
       await tester.pumpAndSettle();
-      expect(
-        find.text('Upravljanje banerima'),
-        role == 'admin' ? findsOneWidget : findsNothing,
-      );
+      expect(find.text('Upravljanje banerima'), findsOneWidget);
       expect(
         find.text('Sve porudžbine'),
         role == 'vlasnik' ? findsOneWidget : findsNothing,
       );
+      await tester.tap(find.text('Upravljanje banerima'));
+      await tester.pumpAndSettle();
+      expect(find.text('Dodaj baner'), role == 'admin' ? findsOneWidget : findsNothing);
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Otvori meni'));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Upravljanje proizvodima'));
       await tester.pumpAndSettle();
       expect(find.text('Dodaj proizvod'), findsOneWidget);
