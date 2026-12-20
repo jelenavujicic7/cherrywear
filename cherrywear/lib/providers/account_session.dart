@@ -8,12 +8,15 @@ import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'wishlist_provider.dart';
+import 'user_provider.dart';
 
 typedef Account = ({String name, String email});
 
-enum Role { customer, admin, owner } 
+enum Role { customer, admin, owner }
 
 class AccountSession extends ChangeNotifier {
+  AccountSession([this._users]);
+  final UserProvider? _users;
   Role _role = Role.customer;
   Role get role => _role;
   bool get canEditProducts => _role != Role.customer;
@@ -61,7 +64,8 @@ class AccountSession extends ChangeNotifier {
     notifyListeners();
   }
 
-  void logout() {
+  Future<void> logout() async {
+    if (_users != null) await _users.signOut();
     _role = Role.customer;
     _user = null;
     _photo = null;

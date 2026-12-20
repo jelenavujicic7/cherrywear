@@ -1,7 +1,10 @@
 import 'dart:typed_data';
 
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
+import '../../providers/user_provider.dart';
 import '../../services/account_validators.dart';
 import '../../services/staff_accounts.dart';
 import '../../services/local_account_store.dart';
@@ -48,14 +51,31 @@ class _RegisterScreenState extends State<RegisterScreen> {
     }
     if (!isValid) return;
 
-    final email = _email;
+    var email = _email;
     final name = _name;
     final address = _address;
     final phone = _phone;
     setState(() => _isSubmitting = true);
+    final users = context.read<UserProvider?>();
+    bool created = false;
     try {
-      final existingName = await LocalAccountStore.findName(email);
-      if (!mounted || ModalRoute.of(context)?.isCurrent != true) return;
+      if (users != null) {
+        final credential = await FirebaseAuth.instance
+            .createUserWithEmailAndPassword(
+              email: email,
+              password: _passwordController.text,
+            );
+        created = true;
+        email = credential.user!.email!;
+        await users.fetchUserInfo(registrationName: name);
+      }
+      final existingName = users == null
+          ? await LocalAccountStore.findName(email)
+          : null;
+      if (!mounted || ModalRoute.of(context)?.isCurrent != true) {
+        if (created) await users?.signOut();
+        return;
+      }
       if (existingName != null) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(content: Text('Ovaj e-mail je već registrovan.')),
@@ -69,9 +89,34 @@ class _RegisterScreenState extends State<RegisterScreen> {
         phone: phone,
         photo: _pickedImage,
       );
-      if (!mounted || ModalRoute.of(context)?.isCurrent != true) return;
+      if (!mounted || ModalRoute.of(context)?.isCurrent != true) {
+        if (created) await users?.signOut();
+        return;
+      }
       Navigator.of(context).pop((name: name, email: email));
+    } on FirebaseAuthException catch (error) {
+      if (!mounted) return;
+      final message = switch (error.code) {
+        'email-already-in-use' => 'Ovaj e-mail je već registrovan.',
+        'weak-password' => 'Izaberite jaču lozinku.',
+        'invalid-email' => 'Unesite ispravan e-mail.',
+        _ => 'Registracija nije uspela. Proverite internet vezu.',
+      };
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(message)));
     } on Exception {
+      if (created) {
+        await users?.signOut();
+        if (!mounted) return;
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text(
+              'Nalog je kreiran. Prijavite se ponovo da završite učitavanje profila.',
+            ),
+          ),
+        );
+        return;
+      }
       if (!mounted || ModalRoute.of(context)?.isCurrent != true) return;
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Nalog nije moguće sačuvati.')),

@@ -1,15 +1,46 @@
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
+import '../../providers/user_provider.dart';
 import '../../services/account_validators.dart';
 
-class ForgotPasswordScreen extends StatelessWidget {
+class ForgotPasswordScreen extends StatefulWidget {
   const ForgotPasswordScreen({super.key, this.email = ''});
 
   final String email;
 
-  void _requestLink(BuildContext context) {
+  @override
+  State<ForgotPasswordScreen> createState() => _ForgotPasswordScreenState();
+}
+
+class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
+  late String address = widget.email;
+  bool sending = false;
+
+  Future<void> requestLink(BuildContext context) async {
     FocusScope.of(context).unfocus();
-    Form.of(context).validate();
+    if (sending ||
+        !Form.of(context).validate() ||
+        context.read<UserProvider?>() == null) {
+      return;
+    }
+    sending = true;
+    var message =
+        'Ako nalog postoji, link za promenu lozinke stići će na vaš e-mail.';
+    try {
+      await FirebaseAuth.instance.sendPasswordResetEmail(email: address.trim());
+    } on FirebaseAuthException catch (error) {
+      if (error.code != 'user-not-found') {
+        message = 'Slanje nije uspelo. Pokušajte ponovo kasnije.';
+      }
+    } finally {
+      sending = false;
+    }
+    if (context.mounted) {
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(message)));
+    }
   }
 
   @override
@@ -43,7 +74,7 @@ class ForgotPasswordScreen extends StatelessWidget {
                   ),
                   const SizedBox(height: 32),
                   TextFormField(
-                    initialValue: email,
+                    initialValue: widget.email,
                     keyboardType: TextInputType.emailAddress,
                     textInputAction: TextInputAction.done,
                     decoration: const InputDecoration(
@@ -53,11 +84,12 @@ class ForgotPasswordScreen extends StatelessWidget {
                       filled: true,
                     ),
                     validator: AccountValidators.email,
-                    onFieldSubmitted: (_) => _requestLink(context),
+                    onChanged: (value) => address = value,
+                    onFieldSubmitted: (_) => requestLink(context),
                   ),
                   const SizedBox(height: 24),
                   FilledButton.icon(
-                    onPressed: () => _requestLink(context),
+                    onPressed: () => requestLink(context),
                     icon: const Icon(Icons.send),
                     label: const Text('Zatraži link'),
                   ),

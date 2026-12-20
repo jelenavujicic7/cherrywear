@@ -1,5 +1,8 @@
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
+import '../../providers/user_provider.dart';
 import '../../services/local_account_store.dart';
 import '../../services/staff_accounts.dart';
 import 'forgot_password.dart';
@@ -34,6 +37,26 @@ class _LoginScreenState extends State<LoginScreen> {
     }
     setState(() => _isSubmitting = true);
     try {
+      final users = context.read<UserProvider?>();
+      if (users != null) {
+        await FirebaseAuth.instance.signInWithEmailAndPassword(
+          email: email,
+          password: _password,
+        );
+        try {
+          final profile = (await users.fetchUserInfo())!;
+          if (!mounted || ModalRoute.of(context)?.isCurrent != true) {
+            await users.signOut();
+            return;
+          }
+          Navigator.of(context)
+              .pop((name: profile.userName, email: profile.userEmail));
+        } catch (_) {
+          await users.signOut();
+          rethrow;
+        }
+        return;
+      }
       final name = await LocalAccountStore.findName(email);
       if (!mounted || ModalRoute.of(context)?.isCurrent != true) return;
       if (name == null) {
@@ -45,6 +68,15 @@ class _LoginScreenState extends State<LoginScreen> {
         return;
       }
       Navigator.of(context).pop((name: name, email: email));
+    } on FirebaseAuthException catch (error) {
+      if (!mounted) return;
+      final message = switch (error.code) {
+        'network-request-failed' => 'Proverite internet vezu.',
+        'too-many-requests' => 'Previše pokušaja. Pokušajte kasnije.',
+        _ => 'Pogrešan e-mail ili lozinka.',
+      };
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(message)));
     } on Exception {
       if (!mounted || ModalRoute.of(context)?.isCurrent != true) return;
       ScaffoldMessenger.of(context).showSnackBar(

@@ -1,7 +1,10 @@
 import 'providers/account_session.dart';
+import 'providers/user_provider.dart';
+import 'firebase_options.dart';
 
 import 'package:firebase_core/firebase_core.dart';
-import 'package:flutter/foundation.dart' show TargetPlatform, defaultTargetPlatform, kIsWeb;
+import 'package:flutter/foundation.dart'
+    show TargetPlatform, defaultTargetPlatform, kIsWeb;
 import 'package:flutter/material.dart';
 
 import 'screens/root_screen.dart';
@@ -19,14 +22,38 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  if (!kIsWeb && defaultTargetPlatform == TargetPlatform.android) {
-    await Firebase.initializeApp();
+  UserProvider? users;
+  if (kIsWeb || defaultTargetPlatform == TargetPlatform.android) {
+    await Firebase.initializeApp(options: kIsWeb ? webFirebaseOptions : null);
+    users = UserProvider();
   }
-  runApp(MyApp(prefs: await SharedPreferences.getInstance()));
+  final session = AccountSession(users);
+  if (users != null) {
+    try {
+      final profile = await users.fetchUserInfo();
+      if (profile != null) {
+        await session.signIn((
+          name: profile.userName,
+          email: profile.userEmail,
+        ));
+      }
+    } on FirebaseException {
+      await users.signOut();
+    }
+  }
+  runApp(
+    MyApp(
+      prefs: await SharedPreferences.getInstance(),
+      session: session,
+      users: users,
+    ),
+  );
 }
 
 class MyApp extends StatelessWidget {
-  const MyApp({super.key, this.prefs});
+  const MyApp({super.key, this.prefs, this.session, this.users});
+  final AccountSession? session;
+  final UserProvider? users;
   final SharedPreferences? prefs;
 
   @override
@@ -35,7 +62,11 @@ class MyApp extends StatelessWidget {
     const blush = Color(0xFFFFF0F3);
     return MultiProvider(
       providers: [
-        ChangeNotifierProvider(create: (_) => AccountSession()),
+        if (users != null)
+          ChangeNotifierProvider<UserProvider>.value(value: users!),
+        ChangeNotifierProvider<AccountSession>(
+          create: (_) => session ?? AccountSession(),
+        ),
         ChangeNotifierProvider(
           create: (context) =>
               ProductsProvider(context.read<AccountSession>(), prefs),
