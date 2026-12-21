@@ -28,7 +28,7 @@ class _EditAccountState extends State<EditAccount> {
   Future<({String address, String phone})> _loadProfile() async {
     final session = context.read<AccountSession>();
     final userProvider = Provider.of<UserProvider?>(context, listen: false);
-    if (userProvider != null && session.role == Role.customer) {
+    if (userProvider != null) {
       final userModel = await userProvider.fetchUserInfo();
       if (userModel == null || userModel.userEmail != widget.user.email) {
         throw StateError('Nalog je promenjen.');

@@ -26,6 +26,7 @@ class HomeDrawer extends StatelessWidget {
   Widget build(BuildContext context) {
     final session = context.watch<AccountSession>();
     final user = session.user;
+    final staff = session.role == Role.admin || session.role == Role.owner;
     final userModel = context.watch<UserProvider?>()?.getUserModel;
     final imageUrl = userModel?.userEmail == user?.email
         ? userModel?.imageUrl
@@ -108,7 +109,7 @@ class HomeDrawer extends StatelessWidget {
                     ? Text(user.email)
                     : null,
               ),
-              if (user != null)
+              if (user != null && !staff)
                 LoyaltyCard(
                   email: user.email,
                   onTap: (level) {
@@ -138,7 +139,7 @@ class HomeDrawer extends StatelessWidget {
                     const RegisterScreen(),
                   ),
                 ),
-              ] else ...[
+              ] else if (staff) ...[
                 if (session.canEditProducts)
                   entry(
                     Icons.inventory_2_outlined,
@@ -152,7 +153,9 @@ class HomeDrawer extends StatelessWidget {
                 if (session.canDeleteBanners)
                   entry(
                     Icons.panorama_outlined,
-                    'Upravljanje banerima',
+                    session.role == Role.owner
+                        ? 'Brisanje banera'
+                        : 'Upravljanje banerima',
                     () => navigator.push(
                       MaterialPageRoute<void>(
                         builder: (_) => const ManageBanners(),
@@ -169,6 +172,7 @@ class HomeDrawer extends StatelessWidget {
                       ),
                     ),
                   ),
+              ] else ...[
                 entry(Icons.edit_outlined, 'Izmeni podatke', () {
                   ScaffoldMessenger.of(context).removeCurrentSnackBar();
                   navigator.push(
@@ -193,69 +197,71 @@ class HomeDrawer extends StatelessWidget {
                   ),
                 ),
               ],
-              entry(Icons.history_rounded, 'Nedavno pregledano', () async {
-                final browse = await navigator.pushNamed(
-                  ViewedRecentlyScreen.routeName,
-                );
-                if (browse == true && navigator.mounted) onShowProducts();
-              }),
-              const Divider(),
-              entry(
-                Icons.straighten_rounded,
-                'Vodič za veličine',
-                () => showModalBottomSheet<void>(
-                  context: navigator.overlay!.context,
-                  showDragHandle: true,
-                  isScrollControlled: true,
-                  useSafeArea: true,
-                  builder: (_) => const SizeGuide(),
+              if (!staff) ...[
+                entry(Icons.history_rounded, 'Nedavno pregledano', () async {
+                  final browse = await navigator.pushNamed(
+                    ViewedRecentlyScreen.routeName,
+                  );
+                  if (browse == true && navigator.mounted) onShowProducts();
+                }),
+                const Divider(),
+                entry(
+                  Icons.straighten_rounded,
+                  'Vodič za veličine',
+                  () => showModalBottomSheet<void>(
+                    context: navigator.overlay!.context,
+                    showDragHandle: true,
+                    isScrollControlled: true,
+                    useSafeArea: true,
+                    builder: (_) => const SizeGuide(),
+                  ),
                 ),
-              ),
-              entry(
-                Icons.help_outline_rounded,
-                'Česta pitanja',
-                () => navigator.push(
-                  MaterialPageRoute<void>(builder: (_) => const FaqScreen()),
+                entry(
+                  Icons.help_outline_rounded,
+                  'Česta pitanja',
+                  () => navigator.push(
+                    MaterialPageRoute<void>(builder: (_) => const FaqScreen()),
+                  ),
                 ),
-              ),
-              ListTile(
-                leading: Icon(Icons.alternate_email, color: primary),
-                title: const Text('Instagram · @cheriiwear'),
-              ),
-              entry(
-                Icons.info_outline,
-                'O nama',
-                () => showDialog<void>(
-                  context: navigator.overlay!.context,
-                  builder: (context) => AlertDialog(
-                    scrollable: true,
-                    title: const Text('O nama'),
-                    content: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Image.asset(AssetsManager.logo, height: 80),
-                        const SizedBox(height: 16),
-                        const Text(
-                          'CherryWear je nastao iz Višnjine želje da kreira odeću u kojoj ćeš se '
-                          'osećati lepo i slobodno, od prvog jutarnjeg istezanja do večernje '
-                          'šetnje sa drugaricama.\n\n'
-                          'Između predavanja i ispita, Višnja je našla vremena za još jednu '
-                          'ambiciju – da pokrene svoj brend. U svaki komplet ulaže mnogo truda, '
-                          'a najviše uživa u smišljanju sitnih detalja po kojima ćeš ga prepoznati.\n\n'
-                          'Jedan od njih joj je posebno drag. Male višnje na tvojim kompletima '
-                          'njen su potpis.',
+                ListTile(
+                  leading: Icon(Icons.alternate_email, color: primary),
+                  title: const Text('Instagram · @cheriiwear'),
+                ),
+                entry(
+                  Icons.info_outline,
+                  'O nama',
+                  () => showDialog<void>(
+                    context: navigator.overlay!.context,
+                    builder: (context) => AlertDialog(
+                      scrollable: true,
+                      title: const Text('O nama'),
+                      content: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Image.asset(AssetsManager.logo, height: 80),
+                          const SizedBox(height: 16),
+                          const Text(
+                            'CherryWear je nastao iz Višnjine želje da kreira odeću u kojoj ćeš se '
+                            'osećati lepo i slobodno, od prvog jutarnjeg istezanja do večernje '
+                            'šetnje sa drugaricama.\n\n'
+                            'Između predavanja i ispita, Višnja je našla vremena za još jednu '
+                            'ambiciju – da pokrene svoj brend. U svaki komplet ulaže mnogo truda, '
+                            'a najviše uživa u smišljanju sitnih detalja po kojima ćeš ga prepoznati.\n\n'
+                            'Jedan od njih joj je posebno drag. Male višnje na tvojim kompletima '
+                            'njen su potpis.',
+                          ),
+                        ],
+                      ),
+                      actions: [
+                        TextButton(
+                          onPressed: () => Navigator.pop(context),
+                          child: const Text('Zatvori'),
                         ),
                       ],
                     ),
-                    actions: [
-                      TextButton(
-                        onPressed: () => Navigator.pop(context),
-                        child: const Text('Zatvori'),
-                      ),
-                    ],
                   ),
                 ),
-              ),
+              ],
               if (user != null) ...[
                 const Divider(),
                 entry(

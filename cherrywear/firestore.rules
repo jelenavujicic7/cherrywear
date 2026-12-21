@@ -16,6 +16,13 @@ service cloud.firestore {
         exists(/databases/$(database)/documents/admins/$(request.auth.uid));
     }
 
+    match /owners/{uid} {
+      allow get: if owns(uid);
+    }
+    match /admins/{uid} {
+      allow get: if owns(uid);
+    }
+
     match /users/{uid} {
       function validProfile(d) {
         return d.userId == uid && d.userName is string &&

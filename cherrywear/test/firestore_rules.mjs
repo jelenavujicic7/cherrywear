@@ -43,6 +43,16 @@ await check('b','orders/1',403);
 // "owner" is the emulator's privileged seed token. Use a normal UID for the shop owner.
 await check('a','owners/a',403,{});
 await check('owner','owners/shop',200,{active:{booleanValue:true}});
+await check('shop','owners/shop',200);
+await check('b','admins/b',200);
+await check('a','admins/a',404);
+await check('a','owners/shop',403);
+await check('b','owners/shop',403);
+await check('shop','admins/b',403);
+await check(null,'owners/shop',403);
+await check('shop','owners/shop',403,undefined,'DELETE');
+await check('b','admins/b',403,{active:{booleanValue:false}});
+await check('a','users/a',403,{...profile,role:str('owner')});
 await check('shop','orders/1',200);
 const order = {userId:str('a'),status:str('Poslata')};
 await check('shop','orders/1',200,order);

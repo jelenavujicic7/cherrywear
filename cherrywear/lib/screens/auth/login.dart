@@ -4,7 +4,6 @@ import 'package:provider/provider.dart';
 
 import '../../providers/user_provider.dart';
 import '../../services/local_account_store.dart';
-import '../../services/staff_accounts.dart';
 import 'forgot_password.dart';
 
 class LoginScreen extends StatefulWidget {
@@ -24,17 +23,6 @@ class _LoginScreenState extends State<LoginScreen> {
     if (_isSubmitting || !_formKey.currentState!.validate()) return;
 
     final email = _email;
-    if (StaffAccount.reserved(email)) {
-      final staff = StaffAccount.authenticate(email, _password);
-      if (staff == null) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Pogrešan e-mail ili lozinka.')),
-        );
-        return;
-      }
-      Navigator.of(context).pop(staff);
-      return;
-    }
     setState(() => _isSubmitting = true);
     try {
       final users = context.read<UserProvider?>();
