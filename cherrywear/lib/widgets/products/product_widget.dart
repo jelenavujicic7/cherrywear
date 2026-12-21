@@ -21,6 +21,7 @@ class ProductWidget extends StatelessWidget {
     final provider = context.watch<ProductsProvider>();
     final product = provider.findByProductId(productId);
     if (product == null) return const SizedBox.shrink();
+    final soldOut = provider.stock(productId) <= 0;
     return Material(
       color: Colors.white,
       elevation: 2,
@@ -64,7 +65,7 @@ class ProductWidget extends StatelessWidget {
                           style: Theme.of(context).textTheme.labelMedium,
                         ),
                         Text(
-                          product.productPrice,
+                          soldOut ? 'Rasprodato' : product.productPrice,
                           textAlign: TextAlign.center,
                           style: Theme.of(context).textTheme.labelMedium
                               ?.copyWith(
@@ -90,8 +91,9 @@ class ProductWidget extends StatelessWidget {
                       child: Stack(
                         fit: StackFit.expand,
                         children: [
-                          if (provider.latestProducts.firstOrNull?.productId ==
-                              productId)
+                          if (soldOut ||
+                              provider.latestProducts.firstOrNull?.productId ==
+                                  productId)
                             Positioned(
                               top: 10,
                               left: 10,
@@ -104,9 +106,9 @@ class ProductWidget extends StatelessWidget {
                                   color: Theme.of(context).colorScheme.primary,
                                   borderRadius: BorderRadius.circular(12),
                                 ),
-                                child: const Text(
-                                  'NOVO',
-                                  style: TextStyle(
+                                child: Text(
+                                  soldOut ? 'Rasprodato' : 'NOVO',
+                                  style: const TextStyle(
                                     color: Colors.white,
                                     fontSize: 11,
                                     fontWeight: FontWeight.w700,

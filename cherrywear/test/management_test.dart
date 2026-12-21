@@ -48,6 +48,10 @@ void main() {
     );
     await expectLater(store.saveProduct(item), throwsStateError);
     await login(Role.admin);
+    await expectLater(
+      store.saveProduct(item, initialStock: 5),
+      throwsStateError,
+    );
     await store.saveProduct(item);
     expect(store.stock('nov'), 0);
     await store.addBanner(item.productImage);
@@ -56,6 +60,7 @@ void main() {
     await expectLater(store.setStock('nov', 2), throwsStateError);
     await expectLater(LocalOrders.all(session), throwsStateError);
     await login(Role.owner);
+    await expectLater(store.setStock('nov', -1), throwsStateError);
     await expectLater(store.addBanner(item.productImage), throwsStateError);
     await store.deleteBanner(0);
     await store.setStock('nov', 3);

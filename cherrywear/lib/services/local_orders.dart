@@ -67,12 +67,18 @@ class LocalOrders {
     }
   }
 
-  static Map<String, int> sold(SharedPreferences prefs) {
+  static Map<String, int> sold(
+    SharedPreferences prefs, {
+    Map<String, DateTime> since = const {},
+  }) {
     final counts = <String, int>{};
     for (final entry in _entries(prefs)) {
-      entry.order.quantities.forEach(
-        (id, n) => counts[id] = (counts[id] ?? 0) + n,
-      );
+      entry.order.quantities.forEach((id, n) {
+        final update = since[id];
+        if (update == null || entry.order.created.isAfter(update)) {
+          counts[id] = (counts[id] ?? 0) + n;
+        }
+      });
     }
     return counts;
   }

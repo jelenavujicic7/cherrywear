@@ -6,6 +6,28 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
+  test('Izmena čuva galeriju bez menjanja zaliha i datuma', () {
+    const item = ProductModel(
+      productId: 'test',
+      productTitle: 'Torba',
+      productCategory: 'Torbe',
+      productPrice: '1.200 RSD',
+      productDescription: 'Opis',
+      images: ['naslovna', 'druga'],
+    );
+    final fields = item.editableFields();
+    expect(fields.containsKey('stock'), isFalse);
+    expect(fields.containsKey('productQuantity'), isFalse);
+    expect(fields.containsKey('createdAt'), isFalse);
+    expect(fields['images'], ['druga']);
+    final data = item.newDocument(12);
+    data['createdAt'] = Timestamp.now();
+    expect(data['stock'], 12);
+    final loaded = ProductModel.fromData('test', data);
+    expect(loaded.images, item.images);
+    expect(loaded.productQuantity, '12');
+    expect(loaded.productDescription, 'Opis');
+  });
   final product = ProductModel.fromData('nova', {
     'productTitle': 'Nova torba',
     'productCategory': 'Torbe',

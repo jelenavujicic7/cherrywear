@@ -33,12 +33,31 @@ class ProductModel {
       productQuantity: (data['stock'] ?? data['productQuantity'] ?? 99)
           .toString(),
       createdAt: data['createdAt'],
+      stockUpdatedAt: data['stockUpdatedAt'],
       catalogOrder: data['catalogOrder'] ?? 0,
       images: gallery,
       rating: (data['rating'] as num?)?.toDouble(),
       reviewCount: data['reviewCount'] ?? 0,
     );
   }
+
+  Map<String, dynamic> editableFields() => {
+    'productTitle': productTitle,
+    'productCategory': productCategory,
+    'productPrice': productPrice,
+    'productDescription': productDescription,
+    'productImage': productImage,
+    'images': images.skip(1).toList(),
+  };
+
+  Map<String, dynamic> newDocument(int stock) => {
+    ...editableFields(),
+    'productId': productId,
+    'createdAt': FieldValue.serverTimestamp(),
+    'stock': stock,
+    'productQuantity': stock.toString(),
+    'reviewCount': 0,
+  };
 
   Map<String, dynamic> toJson() => {
     'id': productId,
@@ -66,7 +85,7 @@ class ProductModel {
 
   final String productId, productTitle, productCategory, productPrice;
   final String productDescription, productQuantity;
-  final Timestamp? createdAt;
+  final Timestamp? createdAt, stockUpdatedAt;
   final int catalogOrder;
   final List<String> images;
   final double? rating;
@@ -82,6 +101,7 @@ class ProductModel {
     this.productDescription = '',
     this.productQuantity = '99',
     this.createdAt,
+    this.stockUpdatedAt,
     this.catalogOrder = 0,
     this.rating,
     this.reviewCount = 0,

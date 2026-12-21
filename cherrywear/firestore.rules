@@ -45,9 +45,29 @@ service cloud.firestore {
 
     match /products/{id} {
       allow read: if true;
-      allow create: if isOwner() || (admin() && request.resource.data.get('stock', 0) == 0);
-      allow update: if isOwner() || (admin() &&
-        !request.resource.data.diff(resource.data).affectedKeys().hasAny(['stock']));
+      function validProduct(d) {
+        return d.productId == id && d.createdAt is timestamp &&
+          d.productTitle is string && d.productTitle.size() > 0 &&
+          d.productPrice is string && d.productPrice.matches('[0-9][0-9.]* RSD') &&
+          d.productCategory is string && d.productDescription is string &&
+          d.productImage is string && d.productImage.size() > 0 &&
+          d.images is list && d.images.size() <= 4 &&
+          d.stock is int && d.stock >= 0 && d.stock <= 99999999 &&
+          d.productQuantity == string(d.stock);
+      }
+      function productChanges() {
+        return request.resource.data.diff(resource.data).affectedKeys();
+      }
+      allow create: if (isOwner() || (admin() && request.resource.data.stock == 0))
+        && validProduct(request.resource.data)
+        && request.resource.data.keys().hasOnly(['productId', 'productTitle',
+          'productPrice', 'productCategory', 'productDescription', 'productImage',
+          'images', 'createdAt', 'stock', 'productQuantity', 'reviewCount']);
+      allow update: if validProduct(request.resource.data) && (
+        ((admin() || isOwner()) && productChanges().hasOnly(['productTitle',
+          'productPrice', 'productCategory', 'productDescription', 'productImage', 'images']))
+        || (isOwner() && productChanges().hasOnly(['stock', 'productQuantity', 'stockUpdatedAt'])
+          && request.resource.data.stockUpdatedAt == request.time));
       allow delete: if isOwner();
     }
 

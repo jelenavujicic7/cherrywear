@@ -21,7 +21,10 @@ class ProductsProvider extends ChangeNotifier {
   StreamSubscription<List<ProductModel>>? _subscription;
   bool loading = false;
   bool loadFailed = false;
-  final _localChanges = <String>{};
+  bool _cloud = false;
+  final SharedPreferences? _prefs;
+  CollectionReference<Map<String, dynamic>> get productDb =>
+      FirebaseFirestore.instance.collection('products');
   final _remoteStock = <String, int>{};
 
   List<String> get categories => <String>{
@@ -44,23 +47,22 @@ class ProductsProvider extends ChangeNotifier {
   }
 
   Stream<List<ProductModel>> fetchProductsStream() {
-    return FirebaseFirestore.instance
-        .collection('products')
-        .orderBy('createdAt', descending: true)
-        .snapshots()
-        .map((snapshot) {
-          final products = snapshot.docs
-              .map(ProductModel.fromFirestore)
-              .toList();
-          products.sort((a, b) {
-            final date = b.createdAt!.compareTo(a.createdAt!);
-            return date != 0 ? date : a.catalogOrder.compareTo(b.catalogOrder);
-          });
-          return products;
-        });
+    return productDb.orderBy('createdAt', descending: true).snapshots().map((
+      snapshot,
+    ) {
+      final products = snapshot.docs.map(ProductModel.fromFirestore).toList();
+      products.sort((a, b) {
+        if (a.createdAt == null) return b.createdAt == null ? 0 : -1;
+        if (b.createdAt == null) return 1;
+        final date = b.createdAt!.compareTo(a.createdAt!);
+        return date != 0 ? date : a.catalogOrder.compareTo(b.catalogOrder);
+      });
+      return products;
+    });
   }
 
   void fetchProducts({Stream<List<ProductModel>>? source}) {
+    _cloud = source == null;
     _subscription?.cancel();
     loading = true;
     loadFailed = false;
@@ -72,21 +74,18 @@ class ProductsProvider extends ChangeNotifier {
           _remoteStock[product.productId] =
               int.tryParse(product.productQuantity) ?? 0;
         }
-        // Preserve edits made in the local management screen until its migration.
-        final local = {
-          for (final p in _products)
-            if (_localChanges.contains(p.productId)) p.productId: p,
-        };
-        final merged = <ProductModel>[];
-        for (final p in products) {
-          final id = p.productId;
-          if (!_localChanges.contains(id)) {
-            merged.add(p);
-          } else if (local.containsKey(id)) {
-            merged.add(local.remove(id)!);
-          }
+        _products = products;
+        _supply.clear();
+        if (_prefs != null) {
+          _sold = LocalOrders.sold(
+            _prefs,
+            since: {
+              for (final p in products)
+                if (p.stockUpdatedAt != null)
+                  p.productId: p.stockUpdatedAt!.toDate(),
+            },
+          );
         }
-        _products = [...local.values, ...merged];
         loading = false;
         loadFailed = false;
         notifyListeners();
@@ -105,7 +104,7 @@ class ProductsProvider extends ChangeNotifier {
     super.dispose();
   }
 
-  ProductsProvider([this._session, SharedPreferences? prefs]) {
+  ProductsProvider([this._session, SharedPreferences? prefs]) : _prefs = prefs {
     if (prefs == null) return;
     _sold = LocalOrders.sold(prefs);
     final raw = prefs.getString(_key);
@@ -116,29 +115,18 @@ class ProductsProvider extends ChangeNotifier {
         .toList();
     _supply = Map<String, int>.from(data['supply']);
     _banners = List<String>.from(data['banners']);
-    if (data['localChanges'] != null) {
-      _localChanges.addAll(List<String>.from(data['localChanges']));
-    } else {
-      final originals = {for (final p in _defaults) p.productId: p};
-      for (final p in _products) {
-        final original = originals.remove(p.productId);
-        if (jsonEncode(original) != jsonEncode(p)) {
-          _localChanges.add(p.productId);
-        }
-      }
-      _localChanges.addAll(originals.keys);
-    }
   }
 
   // Receipts include sold units, so recording an order also deducts stock.
   int stock(String id) =>
-      (_supply[id] ?? _remoteStock[id] ?? 99) - (_sold[id] ?? 0);
+      ((_supply[id] ?? _remoteStock[id] ?? (_cloud ? 0 : 99)) -
+              (_sold[id] ?? 0))
+          .clamp(0, 99999999);
 
   Future<void> _commit({
     List<ProductModel>? products,
     Map<String, int>? supply,
     List<String>? banners,
-    String? changedId,
   }) async {
     if (_busy) throw StateError('Čuvanje je u toku.');
     _busy = true;
@@ -147,15 +135,19 @@ class ProductsProvider extends ChangeNotifier {
       final saved = await prefs.setString(
         _key,
         jsonEncode({
-          'products': products ?? _products,
-          'supply': supply ?? _supply,
+          if (_cloud)
+            ...jsonDecode(
+              prefs.getString(_key) ?? '{"products":[],"supply":{}}',
+            ) as Map<String, dynamic>
+          else ...{
+            'products': products ?? _products,
+            'supply': supply ?? _supply,
+          },
           'banners': banners ?? _banners,
-          'localChanges': {..._localChanges, ?changedId}.toList(),
         }),
       );
       if (!saved) throw StateError('Greška pri čuvanju.');
       _products = products ?? _products;
-      if (changedId != null) _localChanges.add(changedId);
       _supply = supply ?? _supply;
       _banners = banners ?? _banners;
       notifyListeners();
@@ -164,9 +156,27 @@ class ProductsProvider extends ChangeNotifier {
     }
   }
 
-  Future<void> saveProduct(ProductModel product) async {
+  Future<void> saveProduct(
+    ProductModel product, {
+    int initialStock = 0,
+    bool? editing,
+  }) async {
     if (_session?.canEditProducts != true) throw StateError('Nema pristupa.');
+    if (initialStock < 0 ||
+        initialStock > 99999999 ||
+        (initialStock != 0 && _session?.role != Role.owner)) {
+      throw StateError('Nedozvoljena količina.');
+    }
     final id = product.productId;
+    if (_cloud) {
+      final ref = productDb.doc(id);
+      if (editing ?? (findByProductId(id) != null)) {
+        await ref.update(product.editableFields());
+      } else {
+        await ref.set(product.newDocument(initialStock));
+      }
+      return;
+    }
     final list = [..._products];
     final index = list.indexWhere((p) => p.productId == id);
     if (index == -1) {
@@ -176,25 +186,37 @@ class ProductsProvider extends ChangeNotifier {
     }
     await _commit(
       products: list,
-      changedId: id,
-      supply: index == -1 ? {..._supply, id: 0} : null,
+      supply: index == -1 ? {..._supply, id: initialStock} : null,
     );
   }
 
   Future<void> setStock(String id, int count) async {
     if (_session?.role != Role.owner ||
         count < 0 ||
+        count > 99999999 ||
         findByProductId(id) == null) {
       throw StateError('Nema pristupa.');
+    }
+    if (_cloud) {
+      await productDb.doc(id).update({
+        'stock': count,
+        'productQuantity': count.toString(),
+        'stockUpdatedAt': FieldValue.serverTimestamp(),
+      });
+      return;
     }
     await _commit(supply: {..._supply, id: count + (_sold[id] ?? 0)});
   }
 
   Future<void> deleteProduct(String id) async {
     if (_session?.role != Role.owner) throw StateError('Nema pristupa.');
+    if (_cloud) {
+      await productDb.doc(id).delete();
+      _selections.remove(id);
+      return;
+    }
     await _commit(
       products: _products.where((p) => p.productId != id).toList(),
-      changedId: id,
       supply: {..._supply}..remove(id),
     );
     _selections.remove(id);

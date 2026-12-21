@@ -4,15 +4,19 @@ assert.match(host ?? '', /^(127\.0\.0\.1|localhost):\d+$/);
 const base = 'http://' + host + '/v1/projects/demo-cherrywear/databases/(default)/documents/';
 const encode = x => Buffer.from(JSON.stringify(x)).toString('base64url');
 let checks = 0;
-async function check(user, path, status, fields, method) {
+async function check(user, path, status, fields, method, commit = false) {
   checks++;
   const token = user === 'owner' ? user : encode({alg:'none'}) + '.' +
     encode({sub:user, user_id:user, email:user+'@example.org', aud:'demo-cherrywear',
       iat:Math.floor(Date.now()/1000), exp:Math.floor(Date.now()/1000)+600}) + '.';
-  const response = await fetch(base + path, {
+  const response = await fetch(commit ? base.slice(0,-1)+':commit' : base + path, {
     method: method ?? (fields ? 'PATCH' : 'GET'),
     headers: user ? {Authorization:'Bearer '+token, 'Content-Type':'application/json'} : {},
-    body: fields && JSON.stringify({fields})
+    body: fields && JSON.stringify(commit ? {writes:[{
+      update:{name:'projects/demo-cherrywear/databases/(default)/documents/'+path,fields},
+      updateMask:{fieldPaths:Object.keys(fields)},
+      updateTransforms:[{fieldPath:'stockUpdatedAt',setToServerValue:'REQUEST_TIME'}]
+    }]} : {fields})
   });
   assert.equal(response.status,status,path+' '+user+' '+await response.text());
 }
@@ -35,7 +39,16 @@ await check('a','users/a',403,{...profile,admin:{booleanValue:true}});
 await check('a','admins/a',403,{});
 await check('a','products/p',403,{title:str('Test')});
 await check('owner','admins/b',200,{active:{booleanValue:true}});
-await check('b','products/p',200,{title:str('Test')});
+const item = {productId:str('p'), productTitle:str('Top'), productPrice:str('500 RSD'),
+  productCategory:str('Kompleti'), productDescription:str(''), productImage:str('assets/test.png'),
+  images:{arrayValue:{}}, createdAt:{timestampValue:new Date().toISOString()},
+  stock:{integerValue:'0'}, productQuantity:str('0')};
+await check('b','products/p',200,item);
+await check('b','products/p',200,{...item,productTitle:str('Test')});
+await check('a','products/p',403,item);
+await check('b','products/p',403,{...item,productQuantity:str('12')});
+await check('b','products/p',403,{...item,stock:{integerValue:'12'},productQuantity:str('12')});
+await check('b','products/x',403,{...item,productId:str('x'),stock:{integerValue:'1'},productQuantity:str('1')});
 await check(null,'products/p',200);
 await check('owner','orders/1',200,{userId:str('a')});
 await check('a','orders/1',200);
@@ -61,10 +74,17 @@ await check('shop','orders/1',403,{...order,total:str('0')});
 await check('shop','orders/1',403,{...order,status:str('invalid')});
 await check('a','orders/1',403,order);
 await check('b','orders/1',403,order);
-const product = {title:str('Top'),stock:{integerValue:'5'}};
+const product = {...item,productId:str('top'),stock:{integerValue:'5'},productQuantity:str('5')};
 await check('shop','products/top',200,product);
-await check('shop','products/top',200,{...product,stock:{integerValue:'3'}});
-await check('b','products/top',403,product);
+await check('shop','products/top',200,{...product,productTitle:str('Test')});
+const quantity = {stock:{integerValue:'3'},productQuantity:str('3')};
+await check('b','products/top',403,quantity,'POST',true);
+await check('a','products/top',403,quantity,'POST',true);
+await check('shop','products/top',200,quantity,'POST',true);
+await check('shop','products/top',403,{stock:{integerValue:'-1'},productQuantity:str('-1')},'POST',true);
+await check('shop','products/top',403,{...product,stock:{integerValue:'-1'},productQuantity:str('-1')});
+await check('a','products/top',403,undefined,'DELETE');
+await check('b','products/top',403,{...product,stock:{integerValue:'4'},productQuantity:str('4')});
 await check('b','products/top',403,undefined,'DELETE');
 await check('shop','products/top',200,undefined,'DELETE');
 await check('shop','banners/1',403,{image:str('test')});

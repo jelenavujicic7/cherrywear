@@ -257,6 +257,11 @@ class _ProductOptionsState extends State<_ProductOptions> {
             ),
         ],
         const SizedBox(height: 16),
+        Text(
+          stock > 0 ? 'Dostupno: $stock' : 'Rasprodato',
+          style: theme.textTheme.labelLarge?.copyWith(color: primary),
+        ),
+        const SizedBox(height: 8),
         Text('Količina', style: heading),
         const SizedBox(height: 8),
         Material(
@@ -283,7 +288,7 @@ class _ProductOptionsState extends State<_ProductOptions> {
               IconButton(
                 tooltip: 'Povećaj količinu',
                 color: primary,
-                onPressed: selection.quantity < 99
+                onPressed: selection.quantity < 99 && selection.quantity < stock
                     ? () => changeQuantity(1)
                     : null,
                 icon: const Icon(Icons.add),

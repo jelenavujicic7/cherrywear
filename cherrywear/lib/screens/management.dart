@@ -10,7 +10,7 @@ import '../providers/account_session.dart';
 import '../providers/products_provider.dart';
 import '../services/local_orders.dart';
 
-Future<String?> _pick() async {
+Future<String?> _pick({bool product = false}) async {
   final file = await ImagePicker().pickImage(
     source: ImageSource.gallery,
     maxWidth: 1200,
@@ -19,6 +19,41 @@ Future<String?> _pick() async {
   );
   if (file == null) return null;
   final bytes = await file.readAsBytes();
+  if (product) {
+    // Leave room for four pictures and the other fields of one product.
+    for (final side in [720, 480, 320, 192]) {
+      final codec = await ui.instantiateImageCodecWithSize(
+        await ui.ImmutableBuffer.fromUint8List(bytes),
+        getTargetSize: (width, height) {
+          final scale = (side / (width > height ? width : height)).clamp(
+            0.0,
+            1.0,
+          );
+          return ui.TargetImageSize(
+            width: (width * scale).round().clamp(1, side),
+            height: (height * scale).round().clamp(1, side),
+          );
+        },
+      );
+      try {
+        final image = (await codec.getNextFrame()).image;
+        try {
+          if (bytes.length <= 165000) return base64Encode(bytes);
+          final png = await image.toByteData(format: ui.ImageByteFormat.png);
+          if (png != null && png.lengthInBytes <= 165000) {
+            return base64Encode(
+              png.buffer.asUint8List(png.offsetInBytes, png.lengthInBytes),
+            );
+          }
+        } finally {
+          image.dispose();
+        }
+      } finally {
+        codec.dispose();
+      }
+    }
+    throw const FormatException('Izaberite manju fotografiju.');
+  }
   if (bytes.length > 1500000) throw Exception();
   final image = await ui.instantiateImageCodec(bytes);
   image.dispose();
@@ -103,6 +138,11 @@ class ManageProducts extends StatelessWidget {
                     onPressed: () => edit(p),
                   ),
                 ),
+                if (!owner)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 10),
+                    child: Text('Na stanju: ${store.stock(id)}'),
+                  ),
                 if (owner)
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -122,6 +162,7 @@ class ManageProducts extends StatelessWidget {
                                   key: key,
                                   child: TextFormField(
                                     initialValue: store.stock(id).toString(),
+                                    maxLength: 8,
                                     keyboardType: TextInputType.number,
                                     autofocus: true,
                                     decoration: const InputDecoration(
@@ -187,10 +228,19 @@ class _EditorState extends State<_Editor> {
   late final p = widget.product;
   late String category = p?.productCategory ?? 'Kompleti';
   late List<String> images = p?.images ?? [];
-  String name = '', price = '';
+  String name = '', price = '', description = '';
+  int initialStock = 0;
+  Future<void> pickProductImage({required bool replace}) async {
+    final image = await _pick(product: true);
+    if (!mounted || image == null || busy) return;
+    setState(
+      () => images = replace ? [image, ...images.skip(1)] : [...images, image],
+    );
+  }
+
   bool busy = false;
   Future<void> save() async {
-    if (!form.currentState!.validate()) return;
+    if (busy || !form.currentState!.validate()) return;
     if (images.isEmpty) {
       ScaffoldMessenger.of(
         context,
@@ -204,6 +254,7 @@ class _EditorState extends State<_Editor> {
         ProductModel(
           productId:
               p?.productId ?? DateTime.now().microsecondsSinceEpoch.toString(),
+          productDescription: description,
           productTitle: name,
           productCategory: category,
           productPrice: '$price RSD',
@@ -211,6 +262,8 @@ class _EditorState extends State<_Editor> {
           rating: p?.rating,
           reviewCount: p?.reviewCount ?? 0,
         ),
+        editing: p != null,
+        initialStock: initialStock,
       );
       if (mounted) Navigator.pop(context);
     });
@@ -222,67 +275,121 @@ class _EditorState extends State<_Editor> {
     appBar: AppBar(
       title: Text(p == null ? 'Dodaj proizvod' : 'Izmeni proizvod'),
     ),
-    body: Form(
-      key: form,
-      child: ListView(
-        padding: const EdgeInsets.all(20),
-        children: [
-          if (images.isNotEmpty)
-            Image(image: shopImage(images.first), height: 160),
-          OutlinedButton.icon(
-            icon: const Icon(Icons.add_photo_alternate_outlined),
-            label: Text(
-              images.isEmpty ? 'Dodaj sliku' : 'Zameni naslovnu sliku',
+    body: AbsorbPointer(
+      absorbing: busy,
+      child: Form(
+        key: form,
+        child: ListView(
+          padding: const EdgeInsets.all(20),
+          children: [
+            if (images.isNotEmpty)
+              Image(image: shopImage(images.first), height: 160),
+            OutlinedButton.icon(
+              icon: const Icon(Icons.add_photo_alternate_outlined),
+              label: Text(
+                images.isEmpty ? 'Dodaj sliku' : 'Zameni naslovnu sliku',
+              ),
+              onPressed: () =>
+                  _run(context, () => pickProductImage(replace: true)),
             ),
-            onPressed: () => _run(context, () async {
-              final image = await _pick();
-              if (image != null && mounted) {
-                setState(() => images = [image, ...images.skip(1)]);
-              }
-            }),
-          ),
-          TextFormField(
-            initialValue: p?.productTitle,
-            decoration: const InputDecoration(labelText: 'Naziv'),
-            maxLength: 70,
-            validator: (v) =>
-                v == null || v.trim().isEmpty ? 'Unesite naziv.' : null,
-            onSaved: (v) => name = v!.trim(),
-          ),
-          DropdownButtonFormField<String>(
-            initialValue: category,
-            decoration: const InputDecoration(labelText: 'Kategorija'),
-            items: [
-              for (final c in ['Kompleti', 'Futrole', 'Neseseri'])
-                DropdownMenuItem(value: c, child: Text(c)),
-            ],
-            onChanged: (v) => category = v!,
-          ),
-          TextFormField(
-            initialValue: p?.productPrice
-                .replaceAll(' RSD', '')
-                .replaceAll('.', ''),
-            decoration: const InputDecoration(labelText: 'Cena u dinarima'),
-            keyboardType: TextInputType.number,
-            maxLength: 8,
-            validator: (v) => RegExp(r'^[1-9][0-9]*$').hasMatch(v ?? '')
-                ? null
-                : 'Unesite pozitivnu cenu bez tačaka.',
-            onSaved: (v) => price = v!.replaceAllMapped(
-              RegExp(r'(\d)(?=(\d{3})+$)'),
-              (m) => '${m[1]}.',
+            if (images.isNotEmpty)
+              Wrap(
+                spacing: 8,
+                children: [
+                  for (int i = 0; i < images.length; i++)
+                    Stack(
+                      children: [
+                        Image(
+                          image: shopImage(images[i]),
+                          width: 84,
+                          height: 92,
+                          fit: BoxFit.cover,
+                        ),
+                        Positioned(
+                          right: 0,
+                          top: 0,
+                          child: IconButton.filled(
+                            tooltip: 'Ukloni sliku ${i + 1}',
+                            icon: const Icon(Icons.close, size: 16),
+                            onPressed: () => setState(
+                              () => images = [...images]..removeAt(i),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                ],
+              ),
+            if (images.isNotEmpty && images.length < 4)
+              TextButton.icon(
+                icon: const Icon(Icons.add_photo_alternate_outlined),
+                label: const Text('Dodaj sliku u galeriju'),
+                onPressed: () =>
+                    _run(context, () => pickProductImage(replace: false)),
+              ),
+            TextFormField(
+              initialValue: p?.productTitle,
+              decoration: const InputDecoration(labelText: 'Naziv'),
+              maxLength: 70,
+              validator: (v) =>
+                  v == null || v.trim().isEmpty ? 'Unesite naziv.' : null,
+              onSaved: (v) => name = v!.trim(),
             ),
-          ),
-          if (p == null)
-            const Text(
-              'Novi proizvod će biti dostupan za kupovinu kada vlasnik unese zalihe.',
+            TextFormField(
+              initialValue: p?.productDescription,
+              decoration: const InputDecoration(labelText: 'Opis proizvoda'),
+              maxLines: 4,
+              maxLength: 1500,
+              onSaved: (v) => description = v!.trim(),
             ),
-          const SizedBox(height: 20),
-          FilledButton(
-            onPressed: busy ? null : save,
-            child: const Text('Sačuvaj'),
-          ),
-        ],
+            DropdownButtonFormField<String>(
+              initialValue: category,
+              decoration: const InputDecoration(labelText: 'Kategorija'),
+              items: [
+                for (final c in context.watch<ProductsProvider>().categories)
+                  DropdownMenuItem(value: c, child: Text(c)),
+              ],
+              onChanged: (v) => category = v!,
+            ),
+            TextFormField(
+              initialValue: p?.productPrice
+                  .replaceAll(' RSD', '')
+                  .replaceAll('.', ''),
+              decoration: const InputDecoration(labelText: 'Cena u dinarima'),
+              keyboardType: TextInputType.number,
+              maxLength: 8,
+              validator: (v) => RegExp(r'^[1-9][0-9]*$').hasMatch(v ?? '')
+                  ? null
+                  : 'Unesite pozitivnu cenu bez tačaka.',
+              onSaved: (v) => price = v!.replaceAllMapped(
+                RegExp(r'(\d)(?=(\d{3})+$)'),
+                (m) => '${m[1]}.',
+              ),
+            ),
+            if (p == null && context.watch<AccountSession>().role == Role.owner)
+              TextFormField(
+                initialValue: '0',
+                keyboardType: TextInputType.number,
+                maxLength: 8,
+                decoration: const InputDecoration(
+                  labelText: 'Početna količina',
+                ),
+                validator: (v) => RegExp(r'^[0-9]+$').hasMatch(v ?? '')
+                    ? null
+                    : 'Unesite ceo broj od 0 naviše.',
+                onSaved: (v) => initialStock = int.parse(v!),
+              )
+            else if (p == null)
+              const Text(
+                'Novi proizvod će biti dostupan za kupovinu kada vlasnik unese zalihe.',
+              ),
+            const SizedBox(height: 20),
+            FilledButton(
+              onPressed: busy ? null : save,
+              child: const Text('Sačuvaj'),
+            ),
+          ],
+        ),
       ),
     ),
   );
