@@ -42,9 +42,10 @@ class _SearchScreenState extends State<SearchScreen> {
         ? provider.getProducts
         : provider.findByCategory(categoryName: category);
     final query = searchTextController.text.trim().toLowerCase();
-    final products = categoryProducts
-        .where((product) => product.productTitle.toLowerCase().contains(query))
-        .toList();
+    final products = provider.searchQuery(
+      searchText: query,
+      passedList: categoryProducts,
+    );
 
     if (priceSort != null) {
       products.sort((a, b) {
@@ -136,9 +137,7 @@ class _SearchScreenState extends State<SearchScreen> {
                             children: [
                               for (final name in [
                                 'Sve',
-                                ProductsProvider.setsCategory,
-                                'Futrole',
-                                'Neseseri',
+                                ...provider.categories,
                               ])
                                 ChoiceChip(
                                   label: Text(name),
@@ -163,7 +162,8 @@ class _SearchScreenState extends State<SearchScreen> {
                         padding: const EdgeInsets.fromLTRB(16, 0, 16, 20),
                         sliver: SliverLayoutBuilder(
                           builder: (context, constraints) {
-                            if (category == 'Neseseri' && categoryProducts.isEmpty) {
+                            if (category == 'Neseseri' &&
+                                categoryProducts.isEmpty) {
                               return SliverFillRemaining(
                                 hasScrollBody: false,
                                 child: Column(

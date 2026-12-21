@@ -1,6 +1,7 @@
 import 'dart:math';
 
 import '../widgets/banner_strip.dart';
+import '../widgets/products/latest_arrival.dart';
 
 import 'package:provider/provider.dart';
 
@@ -43,10 +44,8 @@ class HomeScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final primary = Theme.of(context).colorScheme.primary;
-    final hasBags = context
-        .watch<ProductsProvider>()
-        .findByCategory(categoryName: 'Neseseri')
-        .isNotEmpty;
+    final store = context.watch<ProductsProvider>();
+    final hasBags = store.findByCategory(categoryName: 'Neseseri').isNotEmpty;
     return Scaffold(
       appBar: AppBar(
         leading: IconButton(
@@ -71,6 +70,11 @@ class HomeScreen extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 const BannerStrip(),
+                if (store.getProducts.isNotEmpty) ...[
+                  const LatestArrivalProductsWidget(),
+                  const SizedBox(height: 24),
+                ] else
+                  const Text('Trenutno nema proizvoda u ponudi.'),
                 TitlesTextWidget(
                   label: 'Jedan komplet, više kombinacija',
                   fontSize: 24,
@@ -124,11 +128,13 @@ class HomeScreen extends StatelessWidget {
                   tooltip: 'Izaberi kategoriju',
                   position: PopupMenuPosition.under,
                   onSelected: onSelectCategory,
-                  itemBuilder: (_) => const [
-                    PopupMenuItem(value: 'Sve', child: Text('Svi proizvodi')),
-                    PopupMenuItem(value: 'Kompleti', child: Text('Kompleti')),
-                    PopupMenuItem(value: 'Futrole', child: Text('Futrole')),
-                    PopupMenuItem(value: 'Neseseri', child: Text('Neseseri')),
+                  itemBuilder: (_) => [
+                    const PopupMenuItem(
+                      value: 'Sve',
+                      child: Text('Svi proizvodi'),
+                    ),
+                    for (final category in store.categories)
+                      PopupMenuItem(value: category, child: Text(category)),
                   ],
                   child: Ink(
                     decoration: ShapeDecoration(

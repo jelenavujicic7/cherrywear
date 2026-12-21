@@ -30,7 +30,7 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
   @override
   Widget build(BuildContext context) {
     final id = ModalRoute.of(context)!.settings.arguments as String;
-    final product = context.read<ProductsProvider>().findByProductId(id);
+    final product = context.watch<ProductsProvider>().findByProductId(id);
     if (product == null) {
       return Scaffold(
         appBar: AppBar(),
@@ -118,18 +118,25 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
                     ),
                   const SizedBox(height: 16),
                   ProductSummary(product: product),
-                  if (product.productCategory == 'Futrole') ...[
+                  if (product.productCategory !=
+                          ProductsProvider.setsCategory &&
+                      (product.productCategory == 'Futrole' ||
+                          product.productDescription.isNotEmpty)) ...[
                     const Divider(height: 32),
                     Text(
-                      'O futroli',
+                      product.productCategory == 'Futrole'
+                          ? 'O futroli'
+                          : 'Opis proizvoda',
                       style: Theme.of(context).textTheme.titleMedium,
                     ),
                     const SizedBox(height: 6),
-                    const Text(
-                      'Ova futrola od prave kože čuva tvoju omiljenu knjigu ili planer. '
-                      'Ako voliš da sve ima svoje mesto, u njoj ćeš lako držati na okupu i beleške i obeleživače. '
-                      'Lep je poklon za nekoga ko uživa u čitanju ili planiranju dana.',
-                      style: TextStyle(height: 1.5),
+                    Text(
+                      product.productDescription.isNotEmpty
+                          ? product.productDescription
+                          : 'Ova futrola od prave kože čuva tvoju omiljenu knjigu ili planer. '
+                                'Ako voliš da sve ima svoje mesto, u njoj ćeš lako držati na okupu i beleške i obeleživače. '
+                                'Lep je poklon za nekoga ko uživa u čitanju ili planiranju dana.',
+                      style: const TextStyle(height: 1.5),
                     ),
                   ],
                   _ProductOptions(
@@ -164,6 +171,8 @@ class _ProductOptionsState extends State<_ProductOptions> {
   Widget build(BuildContext context) {
     final provider = context.watch<ProductsProvider>();
     final stock = provider.stock(widget.id);
+    final description =
+        provider.findByProductId(widget.id)?.productDescription ?? '';
     final selection = provider.selectionFor(widget.id);
     final theme = Theme.of(context);
     final heading = theme.textTheme.titleMedium;
@@ -179,10 +188,12 @@ class _ProductOptionsState extends State<_ProductOptions> {
           const Divider(height: 32),
           Text('O kompletu', style: heading),
           const SizedBox(height: 6),
-          const Text(
-            'Sportski top i helanke sa preklopom u struku čine ovaj dvodelni komplet. '
-            'Rastegljivi materijal Vita Zodiaco prati tvoje pokrete, od prvog čučnja do poslednjeg istezanja.',
-            style: TextStyle(height: 1.5),
+          Text(
+            description.isNotEmpty
+                ? description
+                : 'Sportski top i helanke sa preklopom u struku čine ovaj dvodelni komplet. '
+                      'Rastegljivi materijal Vita Zodiaco prati tvoje pokrete, od prvog čučnja do poslednjeg istezanja.',
+            style: const TextStyle(height: 1.5),
           ),
           const SizedBox(height: 8),
           const Text('Sastav: poliamid i elastan'),

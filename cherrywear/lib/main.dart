@@ -68,8 +68,14 @@ class MyApp extends StatelessWidget {
           create: (_) => session ?? AccountSession(),
         ),
         ChangeNotifierProvider(
-          create: (context) =>
-              ProductsProvider(context.read<AccountSession>(), prefs),
+          create: (context) {
+            final products = ProductsProvider(
+              context.read<AccountSession>(),
+              prefs,
+            );
+            if (users != null) products.fetchProducts();
+            return products;
+          },
         ),
         ChangeNotifierProvider(
           create: (context) =>

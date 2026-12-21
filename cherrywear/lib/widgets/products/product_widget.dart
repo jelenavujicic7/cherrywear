@@ -9,11 +9,17 @@ import '../../providers/viewed_recently_provider.dart';
 import '../../screens/inner_screen/product_details.dart';
 
 class ProductWidget extends StatelessWidget {
-  const ProductWidget({super.key, required this.productId});
+  const ProductWidget({
+    super.key,
+    required this.productId,
+    this.compact = false,
+  });
+  final bool compact;
   final String productId;
   @override
   Widget build(BuildContext context) {
-    final product = context.watch<ProductsProvider>().findByProductId(productId);
+    final provider = context.watch<ProductsProvider>();
+    final product = provider.findByProductId(productId);
     if (product == null) return const SizedBox.shrink();
     return Material(
       color: Colors.white,
@@ -33,67 +39,106 @@ class ProductWidget extends StatelessWidget {
             arguments: productId,
           );
         },
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Expanded(
-              child: Ink.image(
-                image: ResizeImage(
-                  shopImage(product.productImage),
-                  width: 640,
-                ),
-                fit: BoxFit.cover,
-                child: Stack(
-                  fit: StackFit.expand,
-                  children: [
-                    if (productId == 'sive')
-                      Positioned(
-                        top: 10,
-                        left: 10,
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 9,
-                            vertical: 4,
-                          ),
-                          decoration: BoxDecoration(
-                            color: Theme.of(context).colorScheme.primary,
-                            borderRadius: BorderRadius.circular(12),
-                          ),
-                          child: const Text(
-                            'NOVO',
-                            style: TextStyle(
-                              color: Colors.white,
-                              fontSize: 11,
-                              fontWeight: FontWeight.w700,
-                              letterSpacing: 0.6,
-                            ),
-                          ),
-                        ),
-                      ),
-                    Align(
-                      alignment: Alignment.topRight,
-                      child: HeartButtonWidget(productId: productId),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-            Padding(
-              padding: const EdgeInsets.all(10),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
+        child: compact
+            ? Column(
+                mainAxisSize: MainAxisSize.min,
                 children: [
-                  Text(
-                    product.productTitle,
-                    style: const TextStyle(fontWeight: FontWeight.w600),
+                  AspectRatio(
+                    aspectRatio: 4 / 5,
+                    child: Ink.image(
+                      image: shopImage(product.productImage),
+                      fit: BoxFit.cover,
+                    ),
                   ),
-                  const SizedBox(height: 4),
-                  ProductSummary(product: product),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 4,
+                      vertical: 8,
+                    ),
+                    child: Column(
+                      children: [
+                        Text(
+                          product.productTitle,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: Theme.of(context).textTheme.labelMedium,
+                        ),
+                        Text(
+                          product.productPrice,
+                          textAlign: TextAlign.center,
+                          style: Theme.of(context).textTheme.labelMedium
+                              ?.copyWith(
+                                color: Theme.of(context).colorScheme.primary,
+                                fontWeight: FontWeight.bold,
+                              ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              )
+            : Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Expanded(
+                    child: Ink.image(
+                      image: ResizeImage(
+                        shopImage(product.productImage),
+                        width: 640,
+                      ),
+                      fit: BoxFit.cover,
+                      child: Stack(
+                        fit: StackFit.expand,
+                        children: [
+                          if (provider.latestProducts.firstOrNull?.productId ==
+                              productId)
+                            Positioned(
+                              top: 10,
+                              left: 10,
+                              child: Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 9,
+                                  vertical: 4,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: Theme.of(context).colorScheme.primary,
+                                  borderRadius: BorderRadius.circular(12),
+                                ),
+                                child: const Text(
+                                  'NOVO',
+                                  style: TextStyle(
+                                    color: Colors.white,
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.w700,
+                                    letterSpacing: 0.6,
+                                  ),
+                                ),
+                              ),
+                            ),
+                          Align(
+                            alignment: Alignment.topRight,
+                            child: HeartButtonWidget(productId: productId),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.all(10),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          product.productTitle,
+                          style: const TextStyle(fontWeight: FontWeight.w600),
+                        ),
+                        const SizedBox(height: 4),
+                        ProductSummary(product: product),
+                      ],
+                    ),
+                  ),
                 ],
               ),
-            ),
-          ],
-        ),
       ),
     );
   }

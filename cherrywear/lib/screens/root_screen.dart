@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../providers/cart_provider.dart';
+import '../providers/products_provider.dart';
 import '../widgets/home_drawer.dart';
 import 'cart/cart_screen.dart';
 import 'home_screen.dart';
@@ -55,6 +56,29 @@ class _RootScreenState extends State<RootScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final state = context.select<ProductsProvider, (bool, bool)>(
+      (store) => (store.loading, store.loadFailed),
+    );
+    if (state.$1) {
+      return const Scaffold(body: Center(child: CircularProgressIndicator()));
+    }
+    if (state.$2) {
+      return Scaffold(
+        body: Center(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Text('Učitavanje proizvoda nije uspelo.'),
+              TextButton(
+                onPressed: () =>
+                    context.read<ProductsProvider>().fetchProducts(),
+                child: const Text('Pokušaj ponovo'),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
     return Scaffold(
       drawer: HomeDrawer(onShowProducts: () => _selectScreen(1)),
       body: PageView(

@@ -1,3 +1,4 @@
+import 'package:cherrywear/widgets/products/product_widget.dart';
 import 'package:cherrywear/main.dart';
 import 'package:cherrywear/screens/inner_screen/product_details.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -5,6 +6,18 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
+  testWidgets('Na telefonu se vide tri proizvoda u jednom redu', (
+    tester,
+  ) async {
+    await tester.binding.setSurfaceSize(const Size(320, 700));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    await tester.pumpWidget(const MyApp());
+    final cards = find.byType(ProductWidget);
+    expect(cards, findsNWidgets(3));
+    expect(tester.getTopLeft(cards.first).dy, tester.getTopLeft(cards.last).dy);
+    expect(tester.getTopRight(cards.last).dx, lessThanOrEqualTo(320));
+    expect(tester.takeException(), isNull);
+  });
   testWidgets('Iznenadi me otvara detalje proizvoda', (tester) async {
     await tester.pumpWidget(const MyApp());
     final button = find.text('Iznenadi me');
