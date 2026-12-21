@@ -1,4 +1,3 @@
-
 import '../screens/management.dart';
 import '../screens/inner_screen/view_recently.dart';
 import 'edit_account.dart';
@@ -9,6 +8,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../providers/account_session.dart';
+import '../providers/user_provider.dart';
 import '../screens/auth/login.dart';
 import '../screens/auth/register.dart';
 import '../screens/inner_screen/faq_screen.dart';
@@ -26,6 +26,10 @@ class HomeDrawer extends StatelessWidget {
   Widget build(BuildContext context) {
     final session = context.watch<AccountSession>();
     final user = session.user;
+    final userModel = context.watch<UserProvider?>()?.getUserModel;
+    final imageUrl = userModel?.userEmail == user?.email
+        ? userModel?.imageUrl
+        : null;
     final theme = Theme.of(context);
     final primary = theme.colorScheme.primary;
     final navigator = Navigator.of(context);
@@ -71,6 +75,11 @@ class HomeDrawer extends StatelessWidget {
               ListTile(
                 leading: user == null
                     ? null
+                    : imageUrl != null
+                    ? CircleAvatar(
+                        radius: 24,
+                        backgroundImage: NetworkImage(imageUrl),
+                      )
                     : FutureBuilder(
                         key: ValueKey(user.email),
                         future: session.photo,

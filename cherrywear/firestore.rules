@@ -19,18 +19,21 @@ service cloud.firestore {
     match /users/{uid} {
       function validProfile(d) {
         return d.userId == uid && d.userName is string &&
-          d.userImage is string && d.userCart is list && d.userWish is list;
+          d.get('userAddress', '') is string && d.get('userPhone', '') is string &&
+          d.userImage is string && d.userImage.size() <= 400000 &&
+          d.userCart is list && d.userWish is list;
       }
       allow get: if owns(uid);
       allow create: if owns(uid) && validProfile(request.resource.data)
         && request.resource.data.keys().hasOnly([
-          'userId', 'userName', 'userImage', 'userEmail', 'createdAt', 'userCart', 'userWish'
+          'userId', 'userName', 'userImage', 'userEmail', 'createdAt', 'userCart', 'userWish',
+          'userAddress', 'userPhone'
         ])
         && request.resource.data.userEmail == request.auth.token.email
         && request.resource.data.createdAt is timestamp;
       allow update: if owns(uid) && validProfile(request.resource.data)
         && request.resource.data.diff(resource.data).affectedKeys()
-          .hasOnly(['userName', 'userImage', 'userCart', 'userWish']);
+          .hasOnly(['userName', 'userImage', 'userCart', 'userWish', 'userAddress', 'userPhone']);
     }
 
     match /products/{id} {

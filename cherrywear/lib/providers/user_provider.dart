@@ -8,30 +8,27 @@ class UserProvider with ChangeNotifier {
   UserModel? _userModel;
   UserModel? get getUserModel => _userModel;
 
-  Future<UserModel?> fetchUserInfo({String? registrationName}) async {
+  Future<UserModel?> fetchUserInfo() async {
     final user = FirebaseAuth.instance.currentUser;
     if (user == null) return null;
     final ref = FirebaseFirestore.instance.collection('users').doc(user.uid);
-    final data = registrationName == null ? (await ref.get()).data() : null;
-    var model = data != null
-        ? UserModel.fromMap(data)
-        : UserModel(
-            userId: user.uid,
-            userName:
-                registrationName ??
-                user.displayName ??
-                user.email!.split('@').first,
-            userEmail: user.email!,
-            userImage: '',
-            createdAt: Timestamp.now(),
-            userCart: [],
-            userWish: [],
-          );
-    if (registrationName != null) {
-      await ref.set(model.toMap());
-    } else if (data == null) {
+    final userDoc = await ref.get();
+    final data = userDoc.data();
+    if (FirebaseAuth.instance.currentUser?.uid != user.uid) return null;
+    if (data != null) {
+      _userModel = UserModel.fromMap(data);
+    } else {
       // Recover a registration interrupted between Auth and Firestore.
-      model = await FirebaseFirestore.instance.runTransaction<UserModel>((
+      final model = UserModel(
+        userId: user.uid,
+        userName: user.displayName ?? user.email!.split('@').first,
+        userEmail: user.email!,
+        userImage: '',
+        createdAt: Timestamp.now(),
+        userCart: [],
+        userWish: [],
+      );
+      _userModel = await FirebaseFirestore.instance.runTransaction<UserModel>((
         transaction,
       ) async {
         final existing = await transaction.get(ref);
@@ -40,9 +37,36 @@ class UserProvider with ChangeNotifier {
         return model;
       });
     }
-    _userModel = model;
     notifyListeners();
-    return model;
+    return _userModel;
+  }
+
+  Future<void> updateUserInfo({
+    required String name,
+    required String address,
+    required String phone,
+    required Uint8List? photo,
+    required bool photoChanged,
+  }) async {
+    final model = _userModel;
+    if (model == null ||
+        model.userId != FirebaseAuth.instance.currentUser?.uid) {
+      throw StateError('Nalog nije prijavljen.');
+    }
+    final changes = {
+      'userName': name,
+      'userAddress': address,
+      'userPhone': phone,
+      if (photoChanged || (model.userImage.isEmpty && photo != null))
+        'userImage': UserModel.encodePhoto(photo),
+    };
+    await FirebaseFirestore.instance
+        .collection('users')
+        .doc(model.userId)
+        .update(changes);
+    if (_userModel?.userId != model.userId) return;
+    _userModel = UserModel.fromMap({..._userModel!.toMap(), ...changes});
+    notifyListeners();
   }
 
   Future<void> signOut() async {

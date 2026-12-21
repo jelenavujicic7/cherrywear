@@ -30,9 +30,31 @@ class AccountSession extends ChangeNotifier {
   Account? _user;
   Account? get user => _user;
   final wishlist = WishlistProvider();
+  Future<({String address, String phone})> contact(String email) async {
+    final model = _users?.getUserModel;
+    if (model == null || model.userEmail != email) {
+      return LocalAccountStore.contact(email);
+    }
+    if (model.userAddress == null && model.userPhone == null) {
+      return LocalAccountStore.contact(email);
+    }
+    return (address: model.userAddress ?? '', phone: model.userPhone ?? '');
+  }
+
   Future<Uint8List?>? _photo;
-  Future<Uint8List?> get photo =>
-      _photo ??= LocalAccountStore.photo(_user!.email);
+  Future<Uint8List?> get photo => _photo ??= _loadPhoto();
+
+  Future<Uint8List?> _loadPhoto() async {
+    final model = _users?.getUserModel;
+    if (model != null &&
+        model.userEmail == _user!.email &&
+        (model.userAddress != null ||
+            model.userPhone != null ||
+            model.userImage.isNotEmpty)) {
+      return model.photo;
+    }
+    return LocalAccountStore.photo(_user!.email);
+  }
 
   Future<void> openAuth(BuildContext context, Widget screen) async {
     final account = await Navigator.of(context)
@@ -56,9 +78,33 @@ class AccountSession extends ChangeNotifier {
     notifyListeners();
   }
 
-  void updateProfile(String name, Uint8List? photo) {
+  Future<void> saveProfile({
+    required String name,
+    required String address,
+    required String phone,
+    required Uint8List? photo,
+    required bool photoChanged,
+  }) async {
     final account = _user;
-    if (account == null) return;
+    if (account == null) throw StateError('Nalog nije prijavljen.');
+    if (_users != null && role == Role.customer) {
+      await _users.updateUserInfo(
+        photoChanged: photoChanged,
+        name: name,
+        address: address,
+        phone: phone,
+        photo: photo,
+      );
+    } else {
+      await LocalAccountStore.save(
+        email: account.email,
+        name: name,
+        address: address,
+        phone: phone,
+        photo: photo,
+      );
+    }
+    if (_user != account) return;
     _photo = Future.value(photo);
     _user = (name: name, email: account.email);
     notifyListeners();

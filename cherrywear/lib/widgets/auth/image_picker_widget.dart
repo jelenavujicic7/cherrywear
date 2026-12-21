@@ -9,7 +9,13 @@ export '../../services/my_app_functions.dart'
     show PictureAction, imagePickerDialog;
 
 class PickImageWidget extends StatelessWidget {
-  const PickImageWidget({super.key, this.pickedImage, required this.onChanged});
+  const PickImageWidget({
+    super.key,
+    this.pickedImage,
+    this.imageUrl,
+    required this.onChanged,
+  });
+  final String? imageUrl;
 
   final Uint8List? pickedImage;
   final ValueChanged<Uint8List?> onChanged;
@@ -96,10 +102,12 @@ class PickImageWidget extends StatelessWidget {
             CircleAvatar(
               radius: 52,
               backgroundColor: colors.primary.withValues(alpha: 0.09),
-              backgroundImage: pickedImage == null
+              backgroundImage: imageUrl != null
+                  ? NetworkImage(imageUrl!)
+                  : pickedImage == null
                   ? null
                   : MemoryImage(pickedImage!),
-              child: pickedImage == null
+              child: pickedImage == null && imageUrl == null
                   ? Icon(Icons.person_outline, size: 48, color: colors.primary)
                   : null,
             ),

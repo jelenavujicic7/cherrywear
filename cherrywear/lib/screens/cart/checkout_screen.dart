@@ -5,7 +5,6 @@ import '../../providers/account_session.dart';
 import '../../providers/cart_provider.dart';
 import '../../providers/products_provider.dart';
 import '../../services/account_validators.dart';
-import '../../services/local_account_store.dart';
 import '../../services/local_orders.dart';
 
 String formatRsd(num amount) {
@@ -35,7 +34,9 @@ class CheckoutScreen extends StatefulWidget {
 
 class _CheckoutScreenState extends State<CheckoutScreen> {
   final form = GlobalKey<FormState>();
-  late final contact = LocalAccountStore.contact(widget.user.email);
+  late final contact = context.read<AccountSession>().contact(
+    widget.user.email,
+  );
   late final names = widget.user.name.trim().split(RegExp(r'\s+'));
   String first = '',
       last = '',

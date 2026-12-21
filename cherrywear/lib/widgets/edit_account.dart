@@ -6,8 +6,8 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../providers/account_session.dart';
+import '../providers/user_provider.dart';
 import '../services/account_validators.dart';
-import '../services/local_account_store.dart';
 
 class EditAccount extends StatefulWidget {
   const EditAccount({super.key, required this.user});
@@ -20,11 +20,31 @@ class EditAccount extends StatefulWidget {
 class _EditAccountState extends State<EditAccount> {
   final form = GlobalKey<FormState>();
   Uint8List? photo;
+  String? imageUrl;
+  String? profileName;
+  bool photoChanged = false;
   late final contact = _loadProfile();
 
   Future<({String address, String phone})> _loadProfile() async {
-    photo = await context.read<AccountSession>().photo;
-    return LocalAccountStore.contact(widget.user.email);
+    final session = context.read<AccountSession>();
+    final userProvider = Provider.of<UserProvider?>(context, listen: false);
+    if (userProvider != null && session.role == Role.customer) {
+      final userModel = await userProvider.fetchUserInfo();
+      if (userModel == null || userModel.userEmail != widget.user.email) {
+        throw StateError('Nalog je promenjen.');
+      }
+      profileName = userModel.userName;
+      imageUrl = userModel.imageUrl;
+      photo = userModel.photo;
+      if (userModel.userAddress != null || userModel.userPhone != null) {
+        return (
+          address: userModel.userAddress ?? '',
+          phone: userModel.userPhone ?? '',
+        );
+      }
+    }
+    if (imageUrl == null) photo ??= await session.photo;
+    return session.contact(widget.user.email);
   }
 
   String name = '', phone = '', address = '';
@@ -37,14 +57,14 @@ class _EditAccountState extends State<EditAccount> {
     final session = context.read<AccountSession>();
     setState(() => saving = true);
     try {
-      await LocalAccountStore.save(
-        email: widget.user.email,
+      if (session.user != widget.user) throw StateError('Nalog je promenjen.');
+      await session.saveProfile(
+        photoChanged: photoChanged,
         name: name,
         phone: phone,
         address: address,
         photo: photo,
       );
-      if (session.user == widget.user) session.updateProfile(name, photo);
       if (!mounted) return;
       Navigator.pop(context);
       ScaffoldMessenger.of(context)
@@ -103,12 +123,17 @@ class _EditAccountState extends State<EditAccount> {
                     Center(
                       child: PickImageWidget(
                         pickedImage: photo,
-                        onChanged: (image) => setState(() => photo = image),
+                        imageUrl: imageUrl,
+                        onChanged: (image) => setState(() {
+                          photoChanged = true;
+                          imageUrl = null;
+                          photo = image;
+                        }),
                       ),
                     ),
                     const SizedBox(height: 24),
                     TextFormField(
-                      initialValue: widget.user.name,
+                      initialValue: profileName ?? widget.user.name,
                       decoration: const InputDecoration(
                         labelText: 'Ime i prezime',
                         prefixIcon: Icon(Icons.person_outline),

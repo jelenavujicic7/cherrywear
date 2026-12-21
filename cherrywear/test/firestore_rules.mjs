@@ -22,6 +22,13 @@ const profile = {userId:str('a'),userName:str('Ana'),userEmail:str('a@example.or
   userCart:{arrayValue:{}},userWish:{arrayValue:{}}};
 await check('a','users/a',200,profile);
 await check('a','users/a',200,{...profile,userName:str('Ana A')});
+const edited = {...profile,userAddress:str('Test 1'),userPhone:str('0612345678'),userImage:str('iVBORw==')};
+await check('a','users/a',200,edited);
+await check('a','users/a',200,{...edited,userImage:str('')});
+await check('a','users/a',403,{...edited,userPhone:{integerValue:'1'}});
+await check('a','users/a',403,{...edited,userEmail:str('changed@example.org')});
+await check('b','users/a',403,edited);
+await check('c','users/c',200,{...edited,userId:str('c'),userEmail:str('c@example.org')});
 await check('b','users/a',403);
 await check(null,'users/a',403);
 await check('a','users/a',403,{...profile,admin:{booleanValue:true}});

@@ -1,9 +1,11 @@
 import 'dart:typed_data';
 
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../models/user_model.dart';
 import '../../providers/user_provider.dart';
 import '../../services/account_validators.dart';
 import '../../services/staff_accounts.dart';
@@ -66,8 +68,24 @@ class _RegisterScreenState extends State<RegisterScreen> {
               password: _passwordController.text,
             );
         created = true;
-        email = credential.user!.email!;
-        await users.fetchUserInfo(registrationName: name);
+        final user = credential.user!;
+        email = user.email!;
+        final profile = UserModel(
+          userId: user.uid,
+          userName: name,
+          userEmail: email,
+          userAddress: address,
+          userPhone: phone,
+          userImage: UserModel.encodePhoto(_pickedImage),
+          createdAt: Timestamp.now(),
+          userCart: [],
+          userWish: [],
+        );
+        await FirebaseFirestore.instance
+            .collection('users')
+            .doc(user.uid)
+            .set(profile.toMap());
+        await users.fetchUserInfo();
       }
       final existingName = users == null
           ? await LocalAccountStore.findName(email)
@@ -82,13 +100,15 @@ class _RegisterScreenState extends State<RegisterScreen> {
         );
         return;
       }
-      await LocalAccountStore.save(
-        email: email,
-        name: name,
-        address: address,
-        phone: phone,
-        photo: _pickedImage,
-      );
+      if (users == null) {
+        await LocalAccountStore.save(
+          email: email,
+          name: name,
+          address: address,
+          phone: phone,
+          photo: _pickedImage,
+        );
+      }
       if (!mounted || ModalRoute.of(context)?.isCurrent != true) {
         if (created) await users?.signOut();
         return;
