@@ -1,56 +1,12 @@
 import 'dart:convert';
 
+import '../models/order_model.dart';
+
 import '../providers/account_session.dart';
 
 import 'package:shared_preferences/shared_preferences.dart';
 
-class LocalOrder {
-  static const statuses = ['Primljena', 'U obradi', 'Poslata', 'Isporučena'];
-  final String status;
-  final Map<String, int> quantities;
-  final DateTime created;
-  final List<String> items;
-  final String shipping;
-  final String total;
-  final String? delivery;
-  final String? payment;
-
-  LocalOrder({
-    this.status = 'U obradi',
-    this.quantities = const {},
-    required this.created,
-    required this.items,
-    required this.shipping,
-    required this.total,
-    this.delivery,
-    this.payment,
-  });
-
-  String encode() => jsonEncode({
-    'status': status,
-    'quantities': quantities,
-    'created': created.toIso8601String(),
-    'items': items,
-    'shipping': shipping,
-    'total': total,
-    'delivery': delivery,
-    'payment': payment,
-  });
-
-  factory LocalOrder.decode(String value) {
-    final data = jsonDecode(value) as Map<String, dynamic>;
-    return LocalOrder(
-      status: data['status'] ?? statuses.first,
-      quantities: Map<String, int>.from(data['quantities'] ?? {}),
-      created: DateTime.parse(data['created']),
-      items: List<String>.from(data['items']),
-      shipping: data['shipping'],
-      total: data['total'],
-      delivery: data['delivery'],
-      payment: (data['payment'] as String?)?.replaceFirst(' (demo)', ''),
-    );
-  }
-}
+typedef LocalOrder = OrdersModel;
 
 class LocalOrders {
   static const prefix = 'cherrywear.orders.';

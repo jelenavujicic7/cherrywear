@@ -12,7 +12,7 @@ async function check(user, path, status, fields, method, commit = false) {
   const response = await fetch(commit ? base.slice(0,-1)+':commit' : base + path, {
     method: method ?? (fields ? 'PATCH' : 'GET'),
     headers: user ? {Authorization:'Bearer '+token, 'Content-Type':'application/json'} : {},
-    body: fields && JSON.stringify(commit ? {writes:[{
+    body: fields && JSON.stringify(Array.isArray(fields)?{writes:fields}:commit ? {writes:[{
       update:{name:'projects/demo-cherrywear/databases/(default)/documents/'+path,fields},
       updateMask:{fieldPaths:Object.keys(fields)},
       updateTransforms:[{fieldPath:'stockUpdatedAt',setToServerValue:'REQUEST_TIME'}]
@@ -125,4 +125,41 @@ await check('shop','banners/1',403,{image:str('replacement')});
 await check('shop','banners/1',200,undefined,'DELETE');
 await check('owner','admins/shop',200,{active:{booleanValue:true}});
 await check('shop','banners/2',403,{image:str('test')});
+const write = (path,fields) => ({update:{name:base.split('/v1/')[1]+path,fields},
+  updateMask:{fieldPaths:Object.keys(fields)}});
+const obj = fields => ({mapValue:{fields}});
+const sale = {orderId:str('sale'),userId:str('a'),userEmail:str('a@example.org'),
+  delivery:str('Ana, Adresa 1'),payment:str('Gotovina pouzećem'),giftWrap:{booleanValue:false},
+  giftMessage:str(''),status:str('U obradi')};
+const line = {productTitle:item.productTitle,productPrice:item.productPrice,
+  quantity:{integerValue:'2'},sizes:bySize(0,2,0)};
+await check('owner','products/top',200,product);
+await check('owner','users/a',200,{...profile,userCart:list({...medium,productId:str('top'),cartId:str('top:M'),quantity:line.quantity})});
+const purchase = (row,change=quantity)=>[
+  {...write('orders/sale',{...sale,lines:obj({top:obj(row)})}),
+    updateTransforms:[{fieldPath:'orderDate',setToServerValue:'REQUEST_TIME'}]},
+  write('products/top',{...change,lastOrderId:str('sale')}),
+  write('users/a',{userCart:list()})];
+const buy = (writes,status=403)=>check('a','checkout',status,writes,'POST',true);
+await buy(purchase({...line,productPrice:str('1 RSD')}));
+await buy(purchase({...line,sizes:bySize(0,1,1)}));
+await buy(purchase(line).slice(1));
+await buy(purchase(line).slice(0,2));
+await buy(purchase(line).filter((_,i)=>i!==1));
+await buy(purchase(line),200);
+await buy(purchase(line));
+await check('shop','orders/sale',200);
+await check('b','orders/sale',403);
+const ids = Array.from({length:8},(_,i)=>'set'+i);
+for(const id of ids) await check('owner','products/'+id,200,{...product,productId:str(id)});
+await check('owner','users/a',200,{...profile,userCart:list(...ids.map(id=>({
+  ...medium,productId:str(id),cartId:str(id+':M'),quantity:line.quantity
+})))});
+await buy([
+  {...write('orders/full',{...sale,orderId:str('full'),
+    lines:obj(Object.fromEntries(ids.map(id=>[id,obj(line)])))}),
+    updateTransforms:[{fieldPath:'orderDate',setToServerValue:'REQUEST_TIME'}]},
+  ...ids.map(id=>write('products/'+id,{...quantity,lastOrderId:str('full')})),
+  write('users/a',{userCart:list()})
+],200);
 console.log(checks+' checks passed');

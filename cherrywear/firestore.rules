@@ -77,6 +77,29 @@ service cloud.firestore {
           'productPrice', 'productCategory', 'productDescription', 'productImage', 'images']))
         || (isOwner() && productChanges().hasOnly(['stock', 'productQuantity', 'stockBySize', 'stockUpdatedAt'])
           && request.resource.data.stockUpdatedAt == request.time));
+      function soldSize(size, old, next, sold) {
+        return sold[size] is int && sold[size] >= 0 && old[size] - next[size] == sold[size];
+      }
+      function validSale(before, after, order) {
+        let line = order.lines[id];
+        return owns(order.userId) && line.keys().hasOnly(['productTitle','productPrice','quantity','sizes']) &&
+          line.productTitle == before.productTitle && line.productPrice == before.productPrice &&
+          line.quantity is int && line.quantity > 0 && before.stock - after.stock == line.quantity &&
+          (before.productCategory == 'Kompleti'
+            ? line.sizes.keys().hasOnly(['S','M','L']) &&
+              soldSize('S', before.stockBySize, after.stockBySize, line.sizes) &&
+              soldSize('M', before.stockBySize, after.stockBySize, line.sizes) &&
+              soldSize('L', before.stockBySize, after.stockBySize, line.sizes)
+            : !('sizes' in line));
+      }
+      function checkout(orderId) {
+        let path = /databases/$(database)/documents/orders/$(orderId);
+        return !exists(path) && validSale(resource.data, request.resource.data, getAfter(path).data);
+      }
+      allow update: if request.auth != null &&
+        productChanges().hasOnly(['stock','stockBySize','productQuantity','lastOrderId']) &&
+        'lastOrderId' in request.resource.data && validProduct(request.resource.data) &&
+        checkout(request.resource.data.lastOrderId);
       allow delete: if isOwner();
     }
 
@@ -91,7 +114,30 @@ service cloud.firestore {
       allow update: if isOwner() &&
         request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status']) &&
         request.resource.data.status in ['Primljena', 'U obradi', 'Poslata', 'Isporučena'];
-      // Order totals must be calculated by a trusted checkout service.
+      // Each line must have a matching stock deduction in the same commit.
+      function deducted(ids, i) {
+        return i >= ids.size() || (ids[i].matches('[^/]+') &&
+          getAfter(/databases/$(database)/documents/products/$(ids[i])).data.lastOrderId == id);
+      }
+      function validLines(lines) {
+        let ids = lines.keys();
+        return ids.size() > 0 && ids.size() <= 8 &&
+          deducted(ids,0) && deducted(ids,1) && deducted(ids,2) && deducted(ids,3) &&
+          deducted(ids,4) && deducted(ids,5) && deducted(ids,6) && deducted(ids,7);
+      }
+      function validOrder(d) {
+        let profile = /databases/$(database)/documents/users/$(request.auth.uid);
+        return owns(d.userId) && d.orderId == id && d.userEmail == request.auth.token.email &&
+          d.keys().hasOnly(['orderId','userId','userEmail','orderDate','status','lines',
+            'delivery','payment','giftWrap','giftMessage']) &&
+          d.orderDate == request.time && d.status == 'U obradi' &&
+          d.delivery is string && d.delivery.size() > 0 && d.delivery.size() <= 2000 &&
+          d.payment == 'Gotovina pouzećem' && d.giftWrap is bool &&
+          d.giftMessage is string && d.giftMessage.size() <= 400 &&
+          get(profile).data.userCart.size() > 0 && getAfter(profile).data.userCart == [] &&
+          d.lines is map && validLines(d.lines);
+      }
+      allow create: if request.auth != null && validOrder(request.resource.data);
     }
   }
 }

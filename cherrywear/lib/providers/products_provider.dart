@@ -116,7 +116,9 @@ class ProductsProvider extends ChangeNotifier {
         }
         _products = products;
         _supply.clear();
-        if (_prefs != null) {
+        if (_cloud) {
+          _sold.clear();
+        } else if (_prefs != null) {
           _sold = LocalOrders.sold(
             _prefs,
             since: {
@@ -372,6 +374,7 @@ class ProductsProvider extends ChangeNotifier {
   }
 
   Future<bool> placeOrder(String email, LocalOrder order) async {
+    if (_cloud) throw StateError("Koristi OrderProvider.");
     if (_busy ||
         order.quantities.isEmpty ||
         order.quantities.entries.any((e) => !_canFulfill(e.key, e.value))) {

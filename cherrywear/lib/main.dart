@@ -1,3 +1,4 @@
+import 'providers/order_provider.dart';
 import 'providers/account_session.dart';
 import 'providers/user_provider.dart';
 import 'firebase_options.dart';
@@ -63,6 +64,8 @@ class MyApp extends StatelessWidget {
     return MultiProvider(
       providers: [
         if (users != null)
+          ChangeNotifierProvider(create: (_) => OrderProvider()),
+        if (users != null)
           ChangeNotifierProvider<UserProvider>.value(value: users!),
         ChangeNotifierProvider<AccountSession>(
           create: (_) => session ?? AccountSession(),
@@ -71,7 +74,7 @@ class MyApp extends StatelessWidget {
           create: (context) {
             final products = ProductsProvider(
               context.read<AccountSession>(),
-              prefs,
+              users == null ? prefs : null,
             );
             if (users != null) {
               products.fetchProducts();

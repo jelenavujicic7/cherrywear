@@ -4,6 +4,7 @@ import 'package:cloud_firestore/cloud_firestore.dart' hide sum;
 import 'package:flutter/foundation.dart';
 
 import '../models/cart_model.dart';
+import '../services/pricing.dart';
 import 'account_session.dart';
 import 'products_provider.dart';
 
@@ -166,17 +167,13 @@ class CartProvider with ChangeNotifier {
     for (final item in _cartItems.values) {
       final product = productsProvider.findByProductId(item.productId);
       if (product == null) continue;
-      final price = product.productPrice
-          .replaceAll('.', '')
-          .replaceAll(' RSD', '');
-      total += double.parse(price) * item.quantity;
+      total += parseRsd(product.productPrice) * item.quantity;
     }
     return total;
   }
 
-  static const freeShippingThreshold = 6000;
-  static int shippingFor(num subtotal) =>
-      subtotal > freeShippingThreshold || subtotal == 0 ? 0 : 300;
+  static const freeShippingThreshold = shippingThreshold;
+  static int shippingFor(num subtotal) => shippingCost(subtotal);
 
   Future<bool> changeSize(CartModel item, String size, {int? stock}) =>
       _change((items) {

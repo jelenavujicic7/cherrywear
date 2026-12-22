@@ -114,8 +114,8 @@ void main() {
       expect(LocalOrder.decode(old.encode()).payment, method);
     }
   });
-  for (final usePayPal in [true, false]) {
-    testWidgets('Čuvanje porudžbine i prikaz u meniju, PayPal: $usePayPal', (
+  for (final withGift in [true, false]) {
+    testWidgets('Čuvanje porudžbine i prikaz u meniju, poklon: $withGift', (
       tester,
     ) async {
       SharedPreferences.setMockInitialValues({});
@@ -161,12 +161,12 @@ void main() {
       await tester.enterText(fields.at(4), 'Beograd');
       await tester.enterText(fields.at(5), '11000');
       expect(find.text('Kartica'), findsNothing);
-      if (usePayPal) await tap('PayPal');
+      expect(find.text('PayPal'), findsNothing);
       expect(fields, findsNWidgets(6));
       await tap('Želim poklon pakovanje');
       expect(find.text('Ukupno: 6.000 RSD'), findsOneWidget);
       await tester.enterText(fields.last, 'Srećan rođendan!');
-      if (!usePayPal) {
+      if (!withGift) {
         await tap('Želim poklon pakovanje');
         expect(find.text('Ukupno: 5.800 RSD'), findsOneWidget);
       }
@@ -174,7 +174,7 @@ void main() {
       final order = (await LocalOrders.load('ana@example.com')).single;
       expect(order.status, 'U obradi');
       expect(order.delivery, contains('Ulica 2'));
-      expect(order.payment, usePayPal ? 'PayPal' : 'Gotovina pouzećem');
+      expect(order.payment, 'Gotovina pouzećem');
       expect(
         (await LocalAccountStore.contact('ana@example.com')).address,
         'Ulica 1',
@@ -183,7 +183,7 @@ void main() {
       expect(await LocalOrders.load('eva@example.com'), isEmpty);
       expect(
         (await LocalOrders.load('ana@example.com')).single.total,
-        usePayPal ? '6.000 RSD' : '5.800 RSD',
+        withGift ? '6.000 RSD' : '5.800 RSD',
       );
       await tester.tap(find.byTooltip('Otvori meni'));
       await tester.pumpAndSettle();
@@ -194,11 +194,11 @@ void main() {
       expect(find.text('Poštarina: 300 RSD'), findsOneWidget);
       expect(
         find.text('Poklon pakovanje: 200 RSD'),
-        usePayPal ? findsOneWidget : findsNothing,
+        withGift ? findsOneWidget : findsNothing,
       );
       expect(
         find.text('Poruka za primaoca: Srećan rođendan!'),
-        usePayPal ? findsOneWidget : findsNothing,
+        withGift ? findsOneWidget : findsNothing,
       );
     });
   }

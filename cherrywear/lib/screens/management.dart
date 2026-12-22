@@ -1,3 +1,5 @@
+import '../providers/order_provider.dart';
+
 import 'dart:convert';
 import 'dart:ui' as ui;
 
@@ -420,7 +422,12 @@ class _EditorState extends State<_Editor> {
             ),
             TextFormField(
               initialValue: p?.productDescription,
-              decoration: const InputDecoration(labelText: 'Opis proizvoda'),
+              decoration: const InputDecoration(
+                labelText: 'Opis proizvoda',
+                hintText:
+                    'Unesi opis koji će kupac videti na stranici proizvoda',
+                alignLabelWithHint: true,
+              ),
               maxLines: 4,
               maxLength: 1500,
               onSaved: (v) => description = v!.trim(),
@@ -560,7 +567,14 @@ class ManageOrders extends StatefulWidget {
 
 class _ManageOrdersState extends State<ManageOrders> {
   late final session = context.read<AccountSession>();
-  late var orders = LocalOrders.all(session);
+  late final provider = context.read<OrderProvider?>();
+  late var orders =
+      provider
+          ?.fetchOrder(all: true)
+          .map(
+            (rows) => rows.map((o) => (email: o.email, order: o)).toList(),
+          ) ??
+      LocalOrders.all(session).asStream();
   @override
   Widget build(BuildContext context) {
     if (context.watch<AccountSession>().role != Role.owner) {
@@ -568,8 +582,8 @@ class _ManageOrdersState extends State<ManageOrders> {
     }
     return Scaffold(
       appBar: AppBar(title: const Text('Sve porudžbine')),
-      body: FutureBuilder(
-        future: orders,
+      body: StreamBuilder(
+        stream: orders,
         builder: (context, snapshot) {
           if (snapshot.hasError) {
             return const Center(child: Text('Greška pri učitavanju.'));
@@ -598,8 +612,11 @@ class _ManageOrdersState extends State<ManageOrders> {
                   childrenPadding: const EdgeInsets.all(16),
                   children: [
                     for (final line in o.items) Text(line),
+                    Text('Poštarina: ${o.shipping}'),
+                    if (o.payment != null) Text(o.payment!),
                     if (o.delivery != null) Text(o.delivery!),
                     DropdownButtonFormField<String>(
+                      key: ValueKey((o.orderId, o.status)),
                       initialValue: o.status,
                       decoration: const InputDecoration(
                         labelText: 'Status porudžbine',
@@ -610,6 +627,10 @@ class _ManageOrdersState extends State<ManageOrders> {
                       ],
                       onChanged: (value) => _run(context, () async {
                         try {
+                          if (provider != null) {
+                            await provider!.changeStatus(o.orderId, value!);
+                            return;
+                          }
                           await LocalOrders.changeStatus(
                             session,
                             entry.email,
@@ -617,8 +638,11 @@ class _ManageOrdersState extends State<ManageOrders> {
                             value!,
                           );
                         } finally {
-                          if (mounted) {
-                            setState(() => orders = LocalOrders.all(session));
+                          if (mounted && provider == null) {
+                            setState(
+                              () =>
+                                  orders = LocalOrders.all(session).asStream(),
+                            );
                           }
                         }
                       }),

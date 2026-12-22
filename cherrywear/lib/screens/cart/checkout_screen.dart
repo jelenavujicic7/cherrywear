@@ -1,3 +1,5 @@
+import '../../providers/order_provider.dart';
+
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -7,15 +9,8 @@ import '../../providers/products_provider.dart';
 import '../../services/account_validators.dart';
 import '../../services/local_orders.dart';
 
-String formatRsd(num amount) {
-  final formatted = amount
-      .toStringAsFixed(0)
-      .replaceAllMapped(
-        RegExp(r'(\d)(?=(\d{3})+$)'),
-        (match) => '${match[1]}.',
-      );
-  return '$formatted RSD';
-}
+import '../../services/pricing.dart';
+export '../../services/pricing.dart' show formatRsd;
 
 class CheckoutScreen extends StatefulWidget {
   const CheckoutScreen({
@@ -44,22 +39,31 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
       address = '',
       city = '',
       postal = '';
-  bool usePayPal = false;
-  static const giftFee = 200;
+
+  static const giftFee = LocalOrder.giftFee;
   bool giftWrap = false;
   String giftMessage = '';
   String get total => formatRsd(widget.total + (giftWrap ? giftFee : 0));
   String get giftLine => 'Poklon pakovanje: ${formatRsd(giftFee)}';
   bool saving = false;
   bool failed = false;
+  late final reviewedCart = context.read<CartProvider>().getCartitems;
 
   Future<void> _confirm(List<String> lines) async {
     if (saving || !form.currentState!.validate()) return;
     form.currentState!.save();
     final session = context.read<AccountSession>();
     final cart = context.read<CartProvider>();
-    final items = cart.getCartitems;
+    final items = reviewedCart;
     if (session.user != widget.user || items.isEmpty || cart.saving) return;
+    if (items.values.map((e) => e.productId).toSet().length > 8) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Najviše 8 različitih proizvoda po porudžbini.'),
+        ),
+      );
+      return;
+    }
     setState(() => saving = true);
     try {
       final quantities = <String, int>{};
@@ -81,25 +85,35 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
         shipping: widget.shipping,
         total: total,
         delivery: '$first $last\n$phone\n$address\n$postal $city',
-        payment: usePayPal ? 'PayPal' : 'Gotovina pouzećem',
+        payment: 'Gotovina pouzećem',
       );
-      final saved = await context.read<ProductsProvider>().placeOrder(
-        widget.user.email,
-        order,
-      );
+      final provider = context.read<OrderProvider?>();
+      final saved = provider != null
+          ? await provider.placeOrder(
+              items.values,
+              order.delivery!,
+              widget.total,
+              giftWrap,
+              giftMessage,
+            )
+          : await context.read<ProductsProvider>().placeOrder(
+              widget.user.email,
+              order,
+            );
       if (!mounted) return;
       if (!saved) {
         setState(() => saving = false);
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
-            content: Text('Nema dovoljno zaliha. Proverite količine u korpi.'),
+            content: Text('Proveri korpu, cene i dostupne količine.'),
           ),
         );
         return;
       }
       final cleared =
+          provider != null ||
           session.user == widget.user &&
-          await cart.clearCartFromFirebase(expected: items);
+              await cart.clearCartFromFirebase(expected: items);
       if (!mounted) return;
       Navigator.pop(context);
       ScaffoldMessenger.of(context).showSnackBar(
@@ -173,7 +187,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
   @override
   Widget build(BuildContext context) {
     final products = context.read<ProductsProvider>();
-    final items = context.read<CartProvider>().getCartitems.values;
+    final items = reviewedCart.values;
     final lines = <String>[];
     for (final item in items) {
       final product = products.findByProductId(item.productId);
@@ -279,31 +293,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                                 ),
                             ]),
                             _section('Način plaćanja', [
-                              SegmentedButton<bool>(
-                                segments: const [
-                                  ButtonSegment(
-                                    value: false,
-                                    label: Text('Gotovina'),
-                                    icon: Icon(Icons.payments_outlined),
-                                  ),
-                                  ButtonSegment(
-                                    value: true,
-                                    label: Text('PayPal'),
-                                    icon: Icon(
-                                      Icons.account_balance_wallet_outlined,
-                                    ),
-                                  ),
-                                ],
-                                selected: {usePayPal},
-                                showSelectedIcon: false,
-                                onSelectionChanged: (values) =>
-                                    setState(() => usePayPal = values.first),
-                              ),
-                              if (!usePayPal) const SizedBox(height: 12),
-                              if (!usePayPal)
-                                const Text(
-                                  'Plaćanje gotovinom pri preuzimanju.',
-                                ),
+                              const Text('Plaćanje gotovinom pri preuzimanju.'),
                             ]),
                             _section('Pregled porudžbine', [
                               for (final line in lines)

@@ -1,3 +1,5 @@
+import '../providers/order_provider.dart';
+
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -13,9 +15,13 @@ class LoyaltyCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     context.watch<ProductsProvider>();
-    return FutureBuilder<int>(
+    return StreamBuilder<int>(
       key: ValueKey(email),
-      future: LocalOrders.count(email),
+      stream:
+          context.read<OrderProvider?>()?.fetchOrder().map(
+            (rows) => rows.length,
+          ) ??
+          LocalOrders.count(email).asStream(),
       builder: (context, snapshot) {
         if (snapshot.hasError) {
           return const ListTile(title: Text('Broj porudžbina nije dostupan.'));

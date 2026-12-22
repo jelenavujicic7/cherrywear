@@ -1,3 +1,6 @@
+import '../../providers/order_provider.dart';
+
+import 'package:provider/provider.dart';
 import 'package:flutter/material.dart';
 
 import '../../services/local_orders.dart';
@@ -11,7 +14,9 @@ class OrdersScreen extends StatefulWidget {
 }
 
 class _OrdersScreenState extends State<OrdersScreen> {
-  late final orders = LocalOrders.load(widget.email);
+  late final orders =
+      context.read<OrderProvider?>()?.fetchOrder() ??
+      LocalOrders.load(widget.email).asStream();
 
   @override
   Widget build(BuildContext context) {
@@ -19,8 +24,8 @@ class _OrdersScreenState extends State<OrdersScreen> {
     return Scaffold(
       appBar: AppBar(title: const Text('Istorija porudžbina')),
       body: SafeArea(
-        child: FutureBuilder<List<LocalOrder>>(
-          future: orders,
+        child: StreamBuilder<List<LocalOrder>>(
+          stream: orders,
           builder: (context, snapshot) {
             if (snapshot.hasError) {
               return const Center(
@@ -53,6 +58,9 @@ class _OrdersScreenState extends State<OrdersScreen> {
                 return Card(
                   color: Colors.white,
                   child: ExpansionTile(
+                    key: ValueKey(
+                      order.orderId.isEmpty ? index : order.orderId,
+                    ),
                     title: Text(
                       'Porudžbina #${entries.length - index}',
                       style: TextStyle(color: primary),
