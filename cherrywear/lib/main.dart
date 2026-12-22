@@ -73,7 +73,10 @@ class MyApp extends StatelessWidget {
               context.read<AccountSession>(),
               prefs,
             );
-            if (users != null) products.fetchProducts();
+            if (users != null) {
+              products.fetchProducts();
+              products.fetchBanners();
+            }
             return products;
           },
         ),

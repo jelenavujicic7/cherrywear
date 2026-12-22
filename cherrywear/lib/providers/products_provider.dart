@@ -15,6 +15,46 @@ class ProductsProvider extends ChangeNotifier {
   List<ProductModel> _products = _defaults;
   List<String> _banners = [];
   List<String> get banners => List.unmodifiable(_banners);
+  final _bannerIds = <String>[];
+  String? bannerId(int index) => _bannerIds.isEmpty ? null : _bannerIds[index];
+  StreamSubscription<Map<String, String>>? _bannerSubscription;
+  bool bannersFailed = false;
+  bool savingBanner = false;
+  bool _disposed = false;
+  CollectionReference<Map<String, dynamic>> get bannerDb =>
+      FirebaseFirestore.instance.collection('banners');
+
+  Stream<Map<String, String>> fetchBannersStream() => bannerDb
+      .orderBy('createdAt', descending: true)
+      .snapshots()
+      .map(
+        (snapshot) => {
+          for (final doc in snapshot.docs) doc.id: doc.get('image') as String,
+        },
+      );
+
+  void fetchBanners({Stream<Map<String, String>>? source}) {
+    _bannerSubscription?.cancel();
+    _bannerIds.clear();
+    _banners = [];
+    bannersFailed = false;
+    notifyListeners();
+    _bannerSubscription = (source ?? fetchBannersStream()).listen(
+      (items) {
+        _bannerIds
+          ..clear()
+          ..addAll(items.keys);
+        _banners = items.values.toList();
+        bannersFailed = false;
+        notifyListeners();
+      },
+      onError: (Object error) {
+        bannersFailed = true;
+        notifyListeners();
+      },
+    );
+  }
+
   Map<String, int> _supply = {};
   Map<String, int> _sold = {};
   bool _busy = false;
@@ -100,6 +140,8 @@ class ProductsProvider extends ChangeNotifier {
 
   @override
   void dispose() {
+    _disposed = true;
+    _bannerSubscription?.cancel();
     _subscription?.cancel();
     super.dispose();
   }
@@ -135,14 +177,8 @@ class ProductsProvider extends ChangeNotifier {
       final saved = await prefs.setString(
         _key,
         jsonEncode({
-          if (_cloud)
-            ...jsonDecode(
-              prefs.getString(_key) ?? '{"products":[],"supply":{}}',
-            ) as Map<String, dynamic>
-          else ...{
-            'products': products ?? _products,
-            'supply': supply ?? _supply,
-          },
+          'products': products ?? _products,
+          'supply': supply ?? _supply,
           'banners': banners ?? _banners,
         }),
       );
@@ -224,11 +260,40 @@ class ProductsProvider extends ChangeNotifier {
 
   Future<void> addBanner(String image) async {
     if (_session?.role != Role.admin) throw StateError('Nema pristupa.');
+    if (_cloud) {
+      if (image.isEmpty || image.length > 920000) {
+        throw const FormatException('Izaberite manju sliku.');
+      }
+      await _writeBanner(() async {
+        await bannerDb.add({
+          'image': image,
+          'createdAt': FieldValue.serverTimestamp(),
+        });
+      });
+      return;
+    }
     await _commit(banners: [..._banners, image]);
   }
 
-  Future<void> deleteBanner(int index) async {
+  Future<void> _writeBanner(Future<void> Function() action) async {
+    if (savingBanner) throw StateError('Čuvanje je u toku.');
+    savingBanner = true;
+    notifyListeners();
+    try {
+      await action();
+    } finally {
+      savingBanner = false;
+      if (!_disposed) notifyListeners();
+    }
+  }
+
+  Future<void> deleteBanner(int index, {String? id}) async {
     if (_session?.canDeleteBanners != true) throw StateError('Nema pristupa.');
+    if (_cloud) {
+      final documentId = id ?? _bannerIds[index];
+      await _writeBanner(() => bannerDb.doc(documentId).delete());
+      return;
+    }
     await _commit(banners: [..._banners]..removeAt(index));
   }
 

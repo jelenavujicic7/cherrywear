@@ -19,45 +19,40 @@ Future<String?> _pick({bool product = false}) async {
   );
   if (file == null) return null;
   final bytes = await file.readAsBytes();
-  if (product) {
-    // Leave room for four pictures and the other fields of one product.
-    for (final side in [720, 480, 320, 192]) {
-      final codec = await ui.instantiateImageCodecWithSize(
-        await ui.ImmutableBuffer.fromUint8List(bytes),
-        getTargetSize: (width, height) {
-          final scale = (side / (width > height ? width : height)).clamp(
-            0.0,
-            1.0,
-          );
-          return ui.TargetImageSize(
-            width: (width * scale).round().clamp(1, side),
-            height: (height * scale).round().clamp(1, side),
-          );
-        },
-      );
+  // One banner or a gallery of four product images must fit in one document.
+  final limit = product ? 165000 : 690000;
+  for (final side in [if (!product) 1200, 720, 480, 320, 192]) {
+    final codec = await ui.instantiateImageCodecWithSize(
+      await ui.ImmutableBuffer.fromUint8List(bytes),
+      getTargetSize: (width, height) {
+        final scale = (side / (width > height ? width : height)).clamp(
+          0.0,
+          1.0,
+        );
+        return ui.TargetImageSize(
+          width: (width * scale).round().clamp(1, side),
+          height: (height * scale).round().clamp(1, side),
+        );
+      },
+    );
+    try {
+      final image = (await codec.getNextFrame()).image;
       try {
-        final image = (await codec.getNextFrame()).image;
-        try {
-          if (bytes.length <= 165000) return base64Encode(bytes);
-          final png = await image.toByteData(format: ui.ImageByteFormat.png);
-          if (png != null && png.lengthInBytes <= 165000) {
-            return base64Encode(
-              png.buffer.asUint8List(png.offsetInBytes, png.lengthInBytes),
-            );
-          }
-        } finally {
-          image.dispose();
+        if (bytes.length <= limit) return base64Encode(bytes);
+        final png = await image.toByteData(format: ui.ImageByteFormat.png);
+        if (png != null && png.lengthInBytes <= limit) {
+          return base64Encode(
+            png.buffer.asUint8List(png.offsetInBytes, png.lengthInBytes),
+          );
         }
       } finally {
-        codec.dispose();
+        image.dispose();
       }
+    } finally {
+      codec.dispose();
     }
-    throw const FormatException('Izaberite manju fotografiju.');
   }
-  if (bytes.length > 1500000) throw Exception();
-  final image = await ui.instantiateImageCodec(bytes);
-  image.dispose();
-  return base64Encode(bytes);
+  throw const FormatException('Izaberite manju fotografiju.');
 }
 
 Future<void> _run(BuildContext context, Future<void> Function() action) async {
@@ -410,19 +405,31 @@ class ManageBanners extends StatelessWidget {
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
-          const Text(
-            'Baneri se smenjuju na početnoj stranici svakih 5 sekundi. Izaberite široku sliku do 1,5 MB.',
+          Text(
+            session.role == Role.admin
+                ? 'Baneri se smenjuju svakih 5 sekundi. Izaberite široku sliku. Preporučeni format je 1200 × 520 px.'
+                : 'Baneri se smenjuju na početnoj stranici svakih 5 sekundi.',
           ),
           const SizedBox(height: 16),
           if (session.role == Role.admin)
             FilledButton.icon(
               icon: const Icon(Icons.add_photo_alternate_outlined),
               label: const Text('Dodaj baner'),
-              onPressed: () => _run(context, () async {
-                final image = await _pick();
-                if (image != null) await store.addBanner(image);
-              }),
+              onPressed: store.savingBanner
+                  ? null
+                  : () => _run(context, () async {
+                      final image = await _pick();
+                      if (image != null) await store.addBanner(image);
+                    }),
             ),
+          if (store.savingBanner) const LinearProgressIndicator(),
+          if (store.bannersFailed)
+            TextButton(
+              onPressed: () => store.fetchBanners(),
+              child: const Text('Ponovi učitavanje banera'),
+            )
+          else if (images.isEmpty && !store.savingBanner)
+            const Center(child: Text('Trenutno nema banera.')),
           for (int i = 0; i < images.length; i++)
             Card(
               child: Column(
@@ -434,11 +441,14 @@ class ManageBanners extends StatelessWidget {
                   TextButton.icon(
                     icon: const Icon(Icons.delete_outline),
                     label: const Text('Obriši baner'),
-                    onPressed: () => _run(context, () async {
-                      if (await _confirm(context, 'baner')) {
-                        await store.deleteBanner(i);
-                      }
-                    }),
+                    onPressed: store.savingBanner
+                        ? null
+                        : () => _run(context, () async {
+                            final id = store.bannerId(i);
+                            if (await _confirm(context, 'baner')) {
+                              await store.deleteBanner(i, id: id);
+                            }
+                          }),
                   ),
                 ],
               ),
