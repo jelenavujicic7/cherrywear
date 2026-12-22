@@ -20,7 +20,18 @@ class CartScreen extends StatelessWidget {
         subtitle: 'Svi proizvodi će biti uklonjeni iz korpe.',
         cancelText: 'Odustani',
         confirmText: 'Isprazni',
-        fct: context.read<CartProvider>().clearLocalCart,
+        fct: () async {
+          final saved = await context
+              .read<CartProvider>()
+              .clearCartFromFirebase();
+          if (!saved && context.mounted) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(
+                content: Text('Korpa nije ispražnjena. Pokušaj ponovo.'),
+              ),
+            );
+          }
+        },
       );
 
   @override
@@ -55,7 +66,7 @@ class CartScreen extends StatelessWidget {
         actions: [
           IconButton(
             tooltip: 'Isprazni korpu',
-            onPressed: () => _confirmClear(context),
+            onPressed: cart.saving ? null : () => _confirmClear(context),
             icon: Icon(
               Icons.delete_outline_rounded,
               color: theme.colorScheme.primary,

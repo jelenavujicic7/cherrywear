@@ -6,6 +6,40 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
+  test('Stanje kompleta po veličini i ukupno stanje futrole', () async {
+    final store = ProductsProvider();
+    final stream = StreamController<List<ProductModel>>(sync: true);
+    store.fetchProducts(source: stream.stream);
+    final sizes = {'S': 0, 'M': 12, 'L': 3};
+    final data = <String, dynamic>{
+      'productTitle': 'Komplet',
+      'productCategory': 'Kompleti',
+      'productPrice': '500 RSD',
+      'productImage': 'assets/example.png',
+      'stock': 15,
+      'stockBySize': sizes,
+    };
+    stream.add([
+      ProductModel.fromData('set', data),
+      ProductModel.fromData(
+        'bag',
+        {...data, 'productCategory': 'Futrole'}..remove('stockBySize'),
+      ),
+    ]);
+    expect(store.stock('set', size: 'S'), 0);
+    expect(store.stock('set', size: 'M'), 12);
+    expect(store.stock('set', size: 'L'), 3);
+    expect(store.stock('set'), 15);
+    expect(store.stock('bag'), 15);
+    expect(store.stock('bag', size: 'M'), 0);
+    expect(ProductModel.totalStock(ProductModel.splitStock(100)), 100);
+    expect(
+      () => ProductModel.totalStock({'S': -1, 'M': 2, 'L': 3}),
+      throwsArgumentError,
+    );
+    store.dispose();
+    await stream.close();
+  });
   test('Izmena čuva galeriju bez menjanja zaliha i datuma', () {
     const item = ProductModel(
       productId: 'test',

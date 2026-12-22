@@ -44,7 +44,7 @@ void main() {
     opened = false;
     await tester.tap(find.text('Veličina: M'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('L').last);
+    await tester.tap(find.text('L · 33 na stanju').last);
     await tester.pumpAndSettle();
     expect(cart.getCartitems.values.single.size, 'L');
     expect(cart.getQty(), 2);

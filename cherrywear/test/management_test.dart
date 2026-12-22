@@ -58,12 +58,16 @@ void main() {
     await store.addBanner(item.productImage);
     await expectLater(store.deleteProduct('nov'), throwsStateError);
     await expectLater(store.setStock('nov', 2), throwsStateError);
+    await expectLater(
+      store.setSizeStock('nov', {'S': 1, 'M': 2, 'L': 0}),
+      throwsStateError,
+    );
     await expectLater(LocalOrders.all(session), throwsStateError);
     await login(Role.owner);
     await expectLater(store.setStock('nov', -1), throwsStateError);
     await expectLater(store.addBanner(item.productImage), throwsStateError);
     await store.deleteBanner(0);
-    await store.setStock('nov', 3);
+    await store.setSizeStock('nov', {'S': 1, 'M': 2, 'L': 0});
     await store.saveProduct(item);
     expect(store.stock('nov'), 3);
     const email = 'ana@example.com';
@@ -75,12 +79,15 @@ void main() {
       items: ['Top'],
       shipping: '300',
       total: '1300',
-      quantities: {'nov': 2},
+      quantities: {'nov:M': 2},
     );
     expect(await store.placeOrder(email, order), isTrue);
     expect(await store.placeOrder(email, order), isFalse);
     final restored = ProductsProvider(session, prefs);
     expect(restored.stock('nov'), 1);
+    expect(restored.stock('nov', size: 'M'), 0);
+    expect(restored.stock('nov', size: 'S'), 1);
+    expect(restored.stock('nov', size: 'L'), 0);
     expect(restored.banners.single, item.productImage);
     await login(Role.admin);
     await restored.deleteBanner(0);

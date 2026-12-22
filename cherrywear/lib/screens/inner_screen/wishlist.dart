@@ -19,7 +19,7 @@ class WishlistScreen extends StatelessWidget {
         subtitle: 'Svi proizvodi će biti uklonjeni iz favorita.',
         confirmText: 'Obriši sve',
         fct: () async {
-          final saved = await wishlist.clearLocalWishlist();
+          final saved = await wishlist.clearWishlistFromFirebase();
           if (!saved && context.mounted) {
             ScaffoldMessenger.of(context).showSnackBar(
               const SnackBar(content: Text('Brisanje favorita nije uspelo.')),

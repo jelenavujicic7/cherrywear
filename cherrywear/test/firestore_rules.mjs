@@ -25,6 +25,19 @@ const profile = {userId:str('a'),userName:str('Ana'),userEmail:str('a@example.or
   createdAt:{timestampValue:new Date().toISOString()},userImage:str(''),
   userCart:{arrayValue:{}},userWish:{arrayValue:{}}};
 await check('a','users/a',200,profile);
+const list = (...rows) => ({arrayValue:{values:rows.map(fields=>({mapValue:{fields}}))}});
+const medium = {cartId:str('sive:M'),productId:str('sive'),size:str('M'),quantity:{integerValue:'1'}};
+const large = {...medium,cartId:str('sive:L'),size:str('L')};
+const favorites = list({productId:str('zebra'),wishlistId:str('zebra')});
+const filled = {...profile,userCart:list(medium,large),userWish:favorites};
+await check('a','users/a',200,filled);
+await check('b','users/a',403,filled);
+await check(null,'users/a',403,filled);
+await check('a','users/a',200,{...filled,userCart:list({...medium,quantity:{integerValue:'3'}})});
+await check('a','users/a',200,{...filled,userCart:list()});
+await check('a','users/a',403,{...filled,userWish:str('bad')});
+await check('a','users/a',403,{...filled,userCart:str('bad')});
+await check('a','users/a',200,profile);
 await check('a','users/a',200,{...profile,userName:str('Ana A')});
 const edited = {...profile,userAddress:str('Test 1'),userPhone:str('0612345678'),userImage:str('iVBORw==')};
 await check('a','users/a',200,edited);
@@ -39,7 +52,10 @@ await check('a','users/a',403,{...profile,admin:{booleanValue:true}});
 await check('a','admins/a',403,{});
 await check('a','products/p',403,{title:str('Test')});
 await check('owner','admins/b',200,{active:{booleanValue:true}});
-const item = {productId:str('p'), productTitle:str('Top'), productPrice:str('500 RSD'),
+const bySize = (s,m,l) => ({mapValue:{fields:{
+  S:{integerValue:String(s)},M:{integerValue:String(m)},L:{integerValue:String(l)}
+}}});
+const item = {stockBySize:bySize(0,0,0),productId:str('p'), productTitle:str('Top'), productPrice:str('500 RSD'),
   productCategory:str('Kompleti'), productDescription:str(''), productImage:str('assets/test.png'),
   images:{arrayValue:{}}, createdAt:{timestampValue:new Date().toISOString()},
   stock:{integerValue:'0'}, productQuantity:str('0')};
@@ -74,13 +90,20 @@ await check('shop','orders/1',403,{...order,total:str('0')});
 await check('shop','orders/1',403,{...order,status:str('invalid')});
 await check('a','orders/1',403,order);
 await check('b','orders/1',403,order);
-const product = {...item,productId:str('top'),stock:{integerValue:'5'},productQuantity:str('5')};
+const product = {...item,stockBySize:bySize(1,2,2),productId:str('top'),stock:{integerValue:'5'},productQuantity:str('5')};
 await check('shop','products/top',200,product);
 await check('shop','products/top',200,{...product,productTitle:str('Test')});
-const quantity = {stock:{integerValue:'3'},productQuantity:str('3')};
+const quantity = {stockBySize:bySize(1,0,2),stock:{integerValue:'3'},productQuantity:str('3')};
 await check('b','products/top',403,quantity,'POST',true);
 await check('a','products/top',403,quantity,'POST',true);
 await check('shop','products/top',200,quantity,'POST',true);
+await check('shop','products/top',403,{...quantity,stockBySize:bySize(1,1,2)},'POST',true);
+await check('shop','products/top',403,{...quantity,stockBySize:bySize(-1,2,2)},'POST',true);
+await check('b','products/top',403,{stockBySize:bySize(0,1,2)},'POST',true);
+const {stockBySize, ...bag} = {...item,productCategory:str('Futrole'),productId:str('bag')};
+await check('b','products/bag',200,bag);
+await check('shop','products/bag',200,{stock:{integerValue:'4'},productQuantity:str('4')},'POST',true);
+await check('shop','products/bag',403,quantity,'POST',true);
 await check('shop','products/top',403,{stock:{integerValue:'-1'},productQuantity:str('-1')},'POST',true);
 await check('shop','products/top',403,{...product,stock:{integerValue:'-1'},productQuantity:str('-1')});
 await check('a','products/top',403,undefined,'DELETE');

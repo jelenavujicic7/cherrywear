@@ -170,10 +170,11 @@ class _ProductOptionsState extends State<_ProductOptions> {
   @override
   Widget build(BuildContext context) {
     final provider = context.watch<ProductsProvider>();
-    final stock = provider.stock(widget.id);
+
     final description =
         provider.findByProductId(widget.id)?.productDescription ?? '';
     final selection = provider.selectionFor(widget.id);
+    final stock = provider.stock(widget.id, size: selection.size);
     final theme = Theme.of(context);
     final heading = theme.textTheme.titleMedium;
     final primary = theme.colorScheme.primary;
@@ -223,22 +224,44 @@ class _ProductOptionsState extends State<_ProductOptions> {
             spacing: 12,
             children: [
               for (final size in ProductsProvider.setSizes)
-                ChoiceChip(
-                  shape: const CircleBorder(),
-                  padding: const EdgeInsets.all(12),
-                  showCheckmark: false,
-                  selectedColor: primary,
-                  selected: selection.size == size,
-                  label: Text(
-                    size,
-                    style: TextStyle(
-                      color: selection.size == size ? Colors.white : primary,
+                Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    ChoiceChip(
+                      shape: const CircleBorder(),
+                      padding: const EdgeInsets.all(12),
+                      showCheckmark: false,
+                      selectedColor: primary,
+                      selected: selection.size == size,
+                      label: Text(
+                        size,
+                        style: TextStyle(
+                          color: selection.size == size
+                              ? Colors.white
+                              : primary,
+                        ),
+                      ),
+                      onSelected: provider.stock(widget.id, size: size) == 0
+                          ? null
+                          : (_) => setState(() {
+                              provider.updateSelection(
+                                widget.id,
+                                size: size,
+                                quantity: selection.quantity.clamp(
+                                  1,
+                                  provider.stock(widget.id, size: size),
+                                ),
+                              );
+                              _showSizeError = false;
+                            }),
                     ),
-                  ),
-                  onSelected: (_) => setState(() {
-                    provider.updateSelection(widget.id, size: size);
-                    _showSizeError = false;
-                  }),
+                    Text(
+                      provider.stock(widget.id, size: size) == 0
+                          ? 'Rasprodato'
+                          : '${provider.stock(widget.id, size: size)} kom.',
+                      style: theme.textTheme.labelSmall,
+                    ),
+                  ],
                 ),
             ],
           ),
@@ -258,7 +281,11 @@ class _ProductOptionsState extends State<_ProductOptions> {
         ],
         const SizedBox(height: 16),
         Text(
-          stock > 0 ? 'Dostupno: $stock' : 'Rasprodato',
+          stock > 0
+              ? (widget.isSet && selection.size == null
+                    ? 'Ukupno: $stock'
+                    : 'Dostupno: $stock')
+              : 'Rasprodato',
           style: theme.textTheme.labelLarge?.copyWith(color: primary),
         ),
         const SizedBox(height: 8),
@@ -300,7 +327,7 @@ class _ProductOptionsState extends State<_ProductOptions> {
         SizedBox(
           width: double.infinity,
           child: FilledButton.icon(
-            onPressed: stock <= 0
+            onPressed: stock <= 0 || context.watch<CartProvider>().saving
                 ? null
                 : () async {
                     if (widget.isSet && selection.size == null) {
@@ -317,7 +344,11 @@ class _ProductOptionsState extends State<_ProductOptions> {
                     try {
                       final cart = context.read<CartProvider>();
                       final already = cart.getCartitems.values
-                          .where((item) => item.productId == widget.id)
+                          .where(
+                            (item) =>
+                                item.productId == widget.id &&
+                                item.size == selection.size,
+                          )
                           .fold<int>(0, (n, item) => n + item.quantity);
                       if (already + selection.quantity > stock) {
                         messenger.showSnackBar(
@@ -329,11 +360,23 @@ class _ProductOptionsState extends State<_ProductOptions> {
                         );
                         return;
                       }
-                      cart.addProductToCart(
+                      final saved = await cart.addProductToCart(
+                        stock: stock,
                         productId: widget.id,
                         size: selection.size,
                         qty: selection.quantity,
                       );
+                      if (!context.mounted) return;
+                      if (!saved) {
+                        messenger.showSnackBar(
+                          const SnackBar(
+                            content: Text(
+                              'Proizvod nije dodat. Proveri zalihe i vezu.',
+                            ),
+                          ),
+                        );
+                        return;
+                      }
                     } on RangeError {
                       messenger.showSnackBar(
                         const SnackBar(

@@ -30,7 +30,7 @@ void main() {
       final order = LocalOrder(
         created: DateTime.now(),
         items: ['Komplet'],
-        quantities: {'sive': 2},
+        quantities: {'sive:M': 2},
         shipping: 'Besplatna',
         total: '11.000 RSD',
       );

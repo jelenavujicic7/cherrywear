@@ -16,15 +16,40 @@ class CartWidget extends StatelessWidget {
     final cartModel = Provider.of<CartModel>(context);
     final productsProvider = Provider.of<ProductsProvider>(context);
     final product = productsProvider.findByProductId(cartModel.productId);
-    final cartProvider = context.read<CartProvider>();
+    final cartProvider = context.watch<CartProvider>();
+    int available(String? size) =>
+        productsProvider.stock(cartModel.productId, size: size);
+    bool fits(String size) {
+      final existing = cartProvider.getCartitems.values
+          .where(
+            (item) =>
+                item.productId == cartModel.productId &&
+                item.size == size &&
+                size != cartModel.size,
+          )
+          .fold<int>(0, (sum, item) => sum + item.quantity);
+      return existing + cartModel.quantity <= available(size) &&
+          existing + cartModel.quantity <= 99;
+    }
+
     final removeButton = IconButton(
       tooltip: 'Ukloni iz korpe',
-      onPressed: () {
-        cartProvider.removeOneItem(
-          productId: cartModel.productId,
-          size: cartModel.size,
-        );
-      },
+      onPressed: cartProvider.saving
+          ? null
+          : () async {
+              final messenger = ScaffoldMessenger.of(context);
+              final saved = await cartProvider.removeOneItem(
+                productId: cartModel.productId,
+                size: cartModel.size,
+              );
+              if (!saved && messenger.mounted) {
+                messenger.showSnackBar(
+                  const SnackBar(
+                    content: Text('Proizvod nije uklonjen. Pokušaj ponovo.'),
+                  ),
+                );
+              }
+            },
       icon: Icon(
         Icons.delete_outline_rounded,
         color: Theme.of(context).colorScheme.primary,
@@ -85,6 +110,13 @@ class CartWidget extends StatelessWidget {
                       fontWeight: FontWeight.bold,
                     ),
                   ),
+                  if (cartModel.quantity > available(cartModel.size))
+                    Text(
+                      'Dostupno: ${available(cartModel.size)}. Promenite količinu ili uklonite stavku.',
+                      style: TextStyle(
+                        color: Theme.of(context).colorScheme.error,
+                      ),
+                    ),
                   if (cartModel.size != null)
                     DropdownButton<String>(
                       isExpanded: true,
@@ -99,18 +131,32 @@ class CartWidget extends StatelessWidget {
                       ],
                       items: [
                         for (final size in ProductsProvider.setSizes)
-                          DropdownMenuItem(value: size, child: Text(size)),
+                          DropdownMenuItem(
+                            value: size,
+                            enabled: fits(size),
+                            child: Text('$size · ${available(size)} na stanju'),
+                          ),
                       ],
-                      onChanged: (size) {
-                        if (size != null &&
-                            !cartProvider.changeSize(cartModel, size)) {
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            const SnackBar(
-                              content: Text('Najviše 99 komada po veličini.'),
-                            ),
-                          );
-                        }
-                      },
+                      onChanged: cartProvider.saving
+                          ? null
+                          : (size) async {
+                              final messenger = ScaffoldMessenger.of(context);
+                              if (size != null &&
+                                  !await cartProvider.changeSize(
+                                    cartModel,
+                                    size,
+                                    stock: available(size),
+                                  ) &&
+                                  messenger.mounted) {
+                                messenger.showSnackBar(
+                                  const SnackBar(
+                                    content: Text(
+                                      'Veličina nije promenjena. Proveri količinu i vezu.',
+                                    ),
+                                  ),
+                                );
+                              }
+                            },
                     ),
                   const SizedBox(height: 6),
                   Wrap(

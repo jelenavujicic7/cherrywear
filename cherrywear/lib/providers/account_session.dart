@@ -1,6 +1,7 @@
 import 'dart:typed_data';
 
 import '../services/local_account_store.dart';
+import '../models/user_model.dart';
 
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -21,6 +22,7 @@ class AccountSession extends ChangeNotifier {
 
   Account? _user;
   Account? get user => _user;
+  UserModel? get profile => _user == null ? null : _users?.getUserModel;
   final wishlist = WishlistProvider();
   Future<({String address, String phone})> contact(String email) async {
     final model = _users?.getUserModel;
@@ -62,7 +64,12 @@ class AccountSession extends ChangeNotifier {
     _role = _users?.role ?? Role.customer;
     _photo = null;
     _user = account;
-    wishlist.loadForAccount(account.email, prefs);
+    final model = profile;
+    if (model != null) {
+      wishlist.fetchWishlist(model.userId, model.userWish);
+    } else {
+      wishlist.loadForAccount(account.email, prefs);
+    }
     notifyListeners();
   }
 

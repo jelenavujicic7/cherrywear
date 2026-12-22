@@ -45,6 +45,15 @@ service cloud.firestore {
 
     match /products/{id} {
       allow read: if true;
+      function validSizes(d) {
+        let sizes = d.get('stockBySize', {});
+        return d.productCategory == 'Kompleti'
+          ? sizes is map && sizes.keys().hasOnly(['S','M','L']) &&
+            sizes.S is int && sizes.M is int && sizes.L is int &&
+            sizes.S >= 0 && sizes.M >= 0 && sizes.L >= 0 &&
+            sizes.S + sizes.M + sizes.L == d.stock
+          : !('stockBySize' in d);
+      }
       function validProduct(d) {
         return d.productId == id && d.createdAt is timestamp &&
           d.productTitle is string && d.productTitle.size() > 0 &&
@@ -53,7 +62,7 @@ service cloud.firestore {
           d.productImage is string && d.productImage.size() > 0 &&
           d.images is list && d.images.size() <= 4 &&
           d.stock is int && d.stock >= 0 && d.stock <= 99999999 &&
-          d.productQuantity == string(d.stock);
+          d.productQuantity == string(d.stock) && validSizes(d);
       }
       function productChanges() {
         return request.resource.data.diff(resource.data).affectedKeys();
@@ -62,11 +71,11 @@ service cloud.firestore {
         && validProduct(request.resource.data)
         && request.resource.data.keys().hasOnly(['productId', 'productTitle',
           'productPrice', 'productCategory', 'productDescription', 'productImage',
-          'images', 'createdAt', 'stock', 'productQuantity', 'reviewCount']);
+          'images', 'createdAt', 'stock', 'productQuantity', 'stockBySize', 'reviewCount']);
       allow update: if validProduct(request.resource.data) && (
         ((admin() || isOwner()) && productChanges().hasOnly(['productTitle',
           'productPrice', 'productCategory', 'productDescription', 'productImage', 'images']))
-        || (isOwner() && productChanges().hasOnly(['stock', 'productQuantity', 'stockUpdatedAt'])
+        || (isOwner() && productChanges().hasOnly(['stock', 'productQuantity', 'stockBySize', 'stockUpdatedAt'])
           && request.resource.data.stockUpdatedAt == request.time));
       allow delete: if isOwner();
     }

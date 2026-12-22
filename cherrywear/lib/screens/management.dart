@@ -90,6 +90,43 @@ Future<bool> _confirm(BuildContext context, String title) async =>
     ) ??
     false;
 
+class _SizeStockFields extends StatefulWidget {
+  const _SizeStockFields(this.counts);
+  final Map<String, int> counts;
+  @override
+  State<_SizeStockFields> createState() => _SizeStockFieldsState();
+}
+
+class _SizeStockFieldsState extends State<_SizeStockFields> {
+  @override
+  Widget build(BuildContext context) {
+    final total = widget.counts.values.fold<int>(0, (a, b) => a + b);
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        for (final size in ProductsProvider.setSizes)
+          TextFormField(
+            key: ValueKey(size),
+            initialValue: widget.counts[size].toString(),
+            keyboardType: TextInputType.number,
+            decoration: InputDecoration(labelText: 'Količina za $size'),
+            validator: (v) {
+              if (!RegExp(r'^[0-9]{1,8}$').hasMatch(v ?? '')) {
+                return 'Unesite ceo broj od 0 do 99999999.';
+              }
+              if (total > 99999999) return 'Ukupno najviše 99999999 komada.';
+              return null;
+            },
+            onChanged: (v) =>
+                setState(() => widget.counts[size] = int.tryParse(v) ?? 0),
+          ),
+        const SizedBox(height: 12),
+        Text('Ukupno: $total', style: Theme.of(context).textTheme.titleMedium),
+      ],
+    );
+  }
+}
+
 class ManageProducts extends StatelessWidget {
   const ManageProducts({super.key});
   @override
@@ -126,7 +163,16 @@ class ManageProducts extends StatelessWidget {
                     fit: BoxFit.cover,
                   ),
                   title: Text(p.productTitle),
-                  subtitle: Text('${p.productCategory} · ${p.productPrice}'),
+                  subtitle: Text(
+                    [
+                      '${p.productCategory} · ${p.productPrice}',
+                      if (p.hasSizes)
+                        [
+                          for (final size in ProductsProvider.setSizes)
+                            '$size: ${store.stock(id, size: size)}',
+                        ].join('   '),
+                    ].join('\n'),
+                  ),
                   trailing: IconButton(
                     tooltip: 'Izmeni proizvod',
                     icon: const Icon(Icons.edit_outlined),
@@ -146,6 +192,42 @@ class ManageProducts extends StatelessWidget {
                         icon: const Icon(Icons.inventory_2_outlined),
                         label: Text('Na stanju: ${store.stock(id)}'),
                         onPressed: () => _run(context, () async {
+                          if (p.hasSizes) {
+                            final counts = {
+                              for (final size in ProductsProvider.setSizes)
+                                size: store.stock(id, size: size),
+                            };
+                            final key = GlobalKey<FormState>();
+                            final save = await showDialog<bool>(
+                              context: context,
+                              builder: (ctx) => AlertDialog(
+                                scrollable: true,
+                                title: Text(p.productTitle),
+                                content: Form(
+                                  key: key,
+                                  child: _SizeStockFields(counts),
+                                ),
+                                actions: [
+                                  TextButton(
+                                    onPressed: () => Navigator.pop(ctx),
+                                    child: const Text('Odustani'),
+                                  ),
+                                  FilledButton(
+                                    onPressed: () {
+                                      if (key.currentState!.validate()) {
+                                        Navigator.pop(ctx, true);
+                                      }
+                                    },
+                                    child: const Text('Sačuvaj'),
+                                  ),
+                                ],
+                              ),
+                            );
+                            if (save == true) {
+                              await store.setSizeStock(id, counts);
+                            }
+                            return;
+                          }
                           final count = await showDialog<int>(
                             context: context,
                             builder: (ctx) {
@@ -225,6 +307,7 @@ class _EditorState extends State<_Editor> {
   late List<String> images = p?.images ?? [];
   String name = '', price = '', description = '';
   int initialStock = 0;
+  final initialSizes = ProductModel.splitStock(0);
   Future<void> pickProductImage({required bool replace}) async {
     final image = await _pick(product: true);
     if (!mounted || image == null || busy) return;
@@ -258,7 +341,12 @@ class _EditorState extends State<_Editor> {
           reviewCount: p?.reviewCount ?? 0,
         ),
         editing: p != null,
-        initialStock: initialStock,
+        initialStock: category == ProductsProvider.setsCategory
+            ? 0
+            : initialStock,
+        initialSizes: p == null && category == ProductsProvider.setsCategory
+            ? initialSizes
+            : null,
       );
       if (mounted) Navigator.pop(context);
     });
@@ -342,9 +430,11 @@ class _EditorState extends State<_Editor> {
               decoration: const InputDecoration(labelText: 'Kategorija'),
               items: [
                 for (final c in context.watch<ProductsProvider>().categories)
-                  DropdownMenuItem(value: c, child: Text(c)),
+                  if (p == null ||
+                      p!.hasSizes == (c == ProductsProvider.setsCategory))
+                    DropdownMenuItem(value: c, child: Text(c)),
               ],
-              onChanged: (v) => category = v!,
+              onChanged: (v) => setState(() => category = v!),
             ),
             TextFormField(
               initialValue: p?.productPrice
@@ -362,18 +452,21 @@ class _EditorState extends State<_Editor> {
               ),
             ),
             if (p == null && context.watch<AccountSession>().role == Role.owner)
-              TextFormField(
-                initialValue: '0',
-                keyboardType: TextInputType.number,
-                maxLength: 8,
-                decoration: const InputDecoration(
-                  labelText: 'Početna količina',
-                ),
-                validator: (v) => RegExp(r'^[0-9]+$').hasMatch(v ?? '')
-                    ? null
-                    : 'Unesite ceo broj od 0 naviše.',
-                onSaved: (v) => initialStock = int.parse(v!),
-              )
+              if (category == ProductsProvider.setsCategory)
+                _SizeStockFields(initialSizes)
+              else
+                TextFormField(
+                  initialValue: '0',
+                  keyboardType: TextInputType.number,
+                  maxLength: 8,
+                  decoration: const InputDecoration(
+                    labelText: 'Početna količina',
+                  ),
+                  validator: (v) => RegExp(r'^[0-9]+$').hasMatch(v ?? '')
+                      ? null
+                      : 'Unesite ceo broj od 0 naviše.',
+                  onSaved: (v) => initialStock = int.parse(v!),
+                )
             else if (p == null)
               const Text(
                 'Novi proizvod će biti dostupan za kupovinu kada vlasnik unese zalihe.',

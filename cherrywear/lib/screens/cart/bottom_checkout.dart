@@ -71,20 +71,31 @@ class CartBottomSheetWidget extends StatelessWidget {
                   ),
                   const SizedBox(height: 12),
                   FilledButton(
-                    onPressed: () {
-                      final user = context.read<AccountSession>().user;
-                      if (user == null) return;
-                      Navigator.push(
-                        context,
-                        MaterialPageRoute<void>(
-                          builder: (_) => CheckoutScreen(
-                            user: user,
-                            shipping: shippingLabel,
-                            total: total,
-                          ),
-                        ),
-                      );
-                    },
+                    onPressed:
+                        cart.saving ||
+                            cart.getCartitems.values.any(
+                              (item) =>
+                                  item.quantity >
+                                  products.stock(
+                                    item.productId,
+                                    size: item.size,
+                                  ),
+                            )
+                        ? null
+                        : () {
+                            final user = context.read<AccountSession>().user;
+                            if (user == null) return;
+                            Navigator.push(
+                              context,
+                              MaterialPageRoute<void>(
+                                builder: (_) => CheckoutScreen(
+                                  user: user,
+                                  shipping: shippingLabel,
+                                  total: total,
+                                ),
+                              ),
+                            );
+                          },
                     child: const Text('Nastavi na checkout'),
                   ),
                 ],

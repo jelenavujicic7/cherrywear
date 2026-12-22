@@ -59,13 +59,15 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
     final session = context.read<AccountSession>();
     final cart = context.read<CartProvider>();
     final items = cart.getCartitems;
-    if (session.user != widget.user || items.isEmpty) return;
+    if (session.user != widget.user || items.isEmpty || cart.saving) return;
     setState(() => saving = true);
     try {
       final quantities = <String, int>{};
       for (final item in items.values) {
-        quantities[item.productId] =
-            (quantities[item.productId] ?? 0) + item.quantity;
+        final key = item.size == null
+            ? item.productId
+            : '${item.productId}:${item.size}';
+        quantities[key] = (quantities[key] ?? 0) + item.quantity;
       }
       final order = LocalOrder(
         quantities: quantities,
@@ -95,16 +97,20 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
         );
         return;
       }
-      final current = cart.getCartitems;
-      if (session.user == widget.user &&
-          current.length == items.length &&
-          items.keys.every((id) => current[id] == items[id])) {
-        cart.clearLocalCart();
-      }
+      final cleared =
+          session.user == widget.user &&
+          await cart.clearCartFromFirebase(expected: items);
+      if (!mounted) return;
       Navigator.pop(context);
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(const SnackBar(content: Text('Porudžbina je sačuvana.')));
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            cleared
+                ? 'Porudžbina je sačuvana.'
+                : 'Porudžbina je sačuvana, ali korpa nije ispražnjena.',
+          ),
+        ),
+      );
     } catch (_) {
       if (mounted) {
         setState(() {

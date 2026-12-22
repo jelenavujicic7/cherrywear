@@ -121,8 +121,11 @@ class ProductsProvider extends ChangeNotifier {
             _prefs,
             since: {
               for (final p in products)
-                if (p.stockUpdatedAt != null)
+                if (p.stockUpdatedAt != null) ...{
                   p.productId: p.stockUpdatedAt!.toDate(),
+                  for (final size in setSizes)
+                    '${p.productId}:$size': p.stockUpdatedAt!.toDate(),
+                },
             },
           );
         }
@@ -160,10 +163,38 @@ class ProductsProvider extends ChangeNotifier {
   }
 
   // Receipts include sold units, so recording an order also deducts stock.
-  int stock(String id) =>
-      ((_supply[id] ?? _remoteStock[id] ?? (_cloud ? 0 : 99)) -
-              (_sold[id] ?? 0))
-          .clamp(0, 99999999);
+  int stock(String id, {String? size}) {
+    final product = findByProductId(id);
+    if (product == null) return 0;
+    final total = _supply[id] ?? _remoteStock[id] ?? (_cloud ? 0 : 99);
+    if (!product.hasSizes) {
+      return size == null ? (total - (_sold[id] ?? 0)).clamp(0, 99999999) : 0;
+    }
+    final fallback = ProductModel.splitStock(
+      (total - (_sold[id] ?? 0)).clamp(0, 99999999),
+    );
+    int available(String key) {
+      final variant = '$id:$key';
+      final count =
+          _supply[variant] ?? product.stockBySize?[key] ?? fallback[key] ?? 0;
+      return (count - (_sold[variant] ?? 0)).clamp(0, 99999999);
+    }
+
+    if (size != null) return setSizes.contains(size) ? available(size) : 0;
+    return setSizes.fold<int>(0, (n, key) => n + available(key));
+  }
+
+  bool _canFulfill(String key, int quantity) {
+    final parts = key.split(':');
+    final product = findByProductId(parts.first);
+    if (product == null ||
+        quantity < 1 ||
+        parts.length != (product.hasSizes ? 2 : 1)) {
+      return false;
+    }
+    return quantity <=
+        stock(parts.first, size: product.hasSizes ? parts.last : null);
+  }
 
   Future<void> _commit({
     List<ProductModel>? products,
@@ -195,21 +226,31 @@ class ProductsProvider extends ChangeNotifier {
   Future<void> saveProduct(
     ProductModel product, {
     int initialStock = 0,
+    Map<String, int>? initialSizes,
     bool? editing,
   }) async {
     if (_session?.canEditProducts != true) throw StateError('Nema pristupa.');
+    if (initialSizes != null) {
+      initialStock = ProductModel.totalStock(initialSizes);
+    }
     if (initialStock < 0 ||
         initialStock > 99999999 ||
         (initialStock != 0 && _session?.role != Role.owner)) {
       throw StateError('Nedozvoljena količina.');
     }
     final id = product.productId;
+    final previous = findByProductId(id);
+    if (previous != null && previous.hasSizes != product.hasSizes) {
+      throw StateError('Nije moguće promeniti način praćenja zaliha.');
+    }
     if (_cloud) {
       final ref = productDb.doc(id);
       if (editing ?? (findByProductId(id) != null)) {
         await ref.update(product.editableFields());
       } else {
-        await ref.set(product.newDocument(initialStock));
+        await ref.set(
+          product.newDocument(initialStock, sizesStock: initialSizes),
+        );
       }
       return;
     }
@@ -222,15 +263,48 @@ class ProductsProvider extends ChangeNotifier {
     }
     await _commit(
       products: list,
-      supply: index == -1 ? {..._supply, id: initialStock} : null,
+      supply: index == -1
+          ? {
+              ..._supply,
+              id: initialStock,
+              if (initialSizes != null)
+                for (final entry in initialSizes.entries)
+                  '$id:${entry.key}': entry.value,
+            }
+          : null,
     );
+  }
+
+  Future<void> setSizeStock(String id, Map<String, int> counts) async {
+    if (_session?.role != Role.owner || findByProductId(id)?.hasSizes != true) {
+      throw StateError('Nema pristupa.');
+    }
+    final total = ProductModel.totalStock(counts);
+    if (total > 99999999) throw RangeError.range(total, 0, 99999999);
+    if (_cloud) {
+      await productDb.doc(id).update({
+        'stockBySize': counts,
+        'stock': total,
+        'productQuantity': total.toString(),
+        'stockUpdatedAt': FieldValue.serverTimestamp(),
+      });
+    } else {
+      await _commit(
+        supply: {
+          ..._supply,
+          id: total,
+          for (final size in setSizes)
+            '$id:$size': counts[size]! + (_sold['$id:$size'] ?? 0),
+        },
+      );
+    }
   }
 
   Future<void> setStock(String id, int count) async {
     if (_session?.role != Role.owner ||
         count < 0 ||
         count > 99999999 ||
-        findByProductId(id) == null) {
+        findByProductId(id)?.hasSizes != false) {
       throw StateError('Nema pristupa.');
     }
     if (_cloud) {
@@ -300,12 +374,7 @@ class ProductsProvider extends ChangeNotifier {
   Future<bool> placeOrder(String email, LocalOrder order) async {
     if (_busy ||
         order.quantities.isEmpty ||
-        order.quantities.entries.any(
-          (e) =>
-              e.value < 1 ||
-              findByProductId(e.key) == null ||
-              e.value > stock(e.key),
-        )) {
+        order.quantities.entries.any((e) => !_canFulfill(e.key, e.value))) {
       return false;
     }
     _busy = true;
@@ -321,8 +390,8 @@ class ProductsProvider extends ChangeNotifier {
     }
   }
 
-  static const setsCategory = 'Kompleti';
-  static const setSizes = ['S', 'M', 'L'];
+  static const setsCategory = ProductModel.setsCategory;
+  static const setSizes = ProductModel.sizes;
   final _selections = <String, ({String? size, int quantity})>{};
 
   ({String? size, int quantity}) selectionFor(String id) =>
