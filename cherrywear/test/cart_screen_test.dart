@@ -37,6 +37,7 @@ void main() {
         ),
       ),
     );
+    await tester.pumpAndSettle();
     expect(find.text('Korpa (2)'), findsOneWidget);
     expect(find.text('Besplatna'), findsOneWidget);
     await tester.tap(find.text('Nastavi kupovinu'));
@@ -44,7 +45,8 @@ void main() {
     opened = false;
     await tester.tap(find.text('Veličina: M'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('L · 33 na stanju').last);
+    expect(find.textContaining('33 na stanju'), findsNothing);
+    await tester.tap(find.text('L').last);
     await tester.pumpAndSettle();
     expect(cart.getCartitems.values.single.size, 'L');
     expect(cart.getQty(), 2);

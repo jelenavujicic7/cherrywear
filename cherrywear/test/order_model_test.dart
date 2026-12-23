@@ -1,8 +1,16 @@
+import 'package:cherrywear/services/pricing.dart';
 import 'package:cherrywear/models/order_model.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
+  test('Club pogodnosti počinju posle 5 i 11 porudžbina', () {
+    expect(const ClubPrice(5000, 4).total, 5300);
+    expect(const ClubPrice(5000, 5).total, 5000);
+    expect(const ClubPrice(5000, 10).total, 5000);
+    expect(const ClubPrice(5000, 11).total, 4500);
+    expect(const ClubPrice(6100, 0).shipping, 0);
+  });
   test('Porudžbina čuva veličine, obračunava poklon i poštarinu', () {
     final order = OrdersModel.fromMap('one', {
       'userId': 'ana',

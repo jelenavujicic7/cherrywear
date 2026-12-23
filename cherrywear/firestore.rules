@@ -30,6 +30,14 @@ service cloud.firestore {
           d.userImage is string && d.userImage.size() <= 400000 &&
           d.userCart is list && d.userWish is list;
       }
+      function recordsPurchase(d) {
+        let order = /databases/$(database)/documents/orders/$(d.lastOrderId);
+        return d.diff(resource.data).affectedKeys().hasOnly(['userCart','lastOrderId','orderCount']) &&
+          d.orderCount is int && d.orderCount == resource.data.get('orderCount',0) + 1 &&
+          !exists(order) && getAfter(order).data.userId == uid;
+      }
+      allow update: if owns(uid) && 'lastOrderId' in request.resource.data &&
+        validProfile(request.resource.data) && recordsPurchase(request.resource.data);
       allow get: if owns(uid);
       allow create: if owns(uid) && validProfile(request.resource.data)
         && request.resource.data.keys().hasOnly([
@@ -129,12 +137,15 @@ service cloud.firestore {
         let profile = /databases/$(database)/documents/users/$(request.auth.uid);
         return owns(d.userId) && d.orderId == id && d.userEmail == request.auth.token.email &&
           d.keys().hasOnly(['orderId','userId','userEmail','orderDate','status','lines',
-            'delivery','payment','giftWrap','giftMessage']) &&
+            'delivery','payment','giftWrap','giftMessage','previousOrders']) &&
           d.orderDate == request.time && d.status == 'U obradi' &&
           d.delivery is string && d.delivery.size() > 0 && d.delivery.size() <= 2000 &&
           d.payment == 'Gotovina pouzećem' && d.giftWrap is bool &&
           d.giftMessage is string && d.giftMessage.size() <= 400 &&
           get(profile).data.userCart.size() > 0 && getAfter(profile).data.userCart == [] &&
+          d.previousOrders is int && d.previousOrders == get(profile).data.get('orderCount',0) &&
+          getAfter(profile).data.lastOrderId == id &&
+          getAfter(profile).data.orderCount == d.previousOrders + 1 &&
           d.lines is map && validLines(d.lines);
       }
       allow create: if request.auth != null && validOrder(request.resource.data);

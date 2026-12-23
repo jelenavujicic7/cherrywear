@@ -23,6 +23,13 @@ class OrderProvider with ChangeNotifier {
     );
   }
 
+  Stream<int> orderCount() => db
+      .collection('users')
+      .doc(uid)
+      .snapshots()
+      .map((doc) => (doc.data()?['orderCount'] as int?) ?? 0)
+      .distinct();
+
   Future<void> changeStatus(String id, String status) =>
       db.collection('orders').doc(id).update({'status': status});
 
@@ -41,7 +48,9 @@ class OrderProvider with ChangeNotifier {
       throw StateError('Najviše 8 različitih proizvoda po porudžbini.');
     }
     return db.runTransaction((tx) async {
-      final saved = (await tx.get(profile)).get('userCart') as List;
+      final account = await tx.get(profile);
+      final count = account.data()?['orderCount'] as int? ?? 0;
+      final saved = account.get('userCart') as List;
       final expected = cart.toList();
       if (saved.length != expected.length || saved.isEmpty) return false;
       for (var i = 0; i < saved.length; i++) {
@@ -90,7 +99,7 @@ class OrderProvider with ChangeNotifier {
           'stockBySize': ?remaining,
         };
       }
-      if (subtotal + shippingCost(subtotal) != total) return false;
+      if (ClubPrice(subtotal, count).total != total) return false;
       for (final entry in updates.entries) {
         tx.update(db.collection('products').doc(entry.key), entry.value);
       }
@@ -98,6 +107,7 @@ class OrderProvider with ChangeNotifier {
         'orderId': order.id,
         'userId': user.uid,
         'userEmail': user.email,
+        'previousOrders': count,
         'orderDate': FieldValue.serverTimestamp(),
         'status': 'U obradi',
         'lines': lines,
@@ -106,7 +116,11 @@ class OrderProvider with ChangeNotifier {
         'giftWrap': giftWrap,
         'giftMessage': giftWrap ? message : '',
       });
-      tx.update(profile, {'userCart': []});
+      tx.update(profile, {
+        'userCart': [],
+        'orderCount': count + 1,
+        'lastOrderId': order.id,
+      });
       return true;
     });
   }

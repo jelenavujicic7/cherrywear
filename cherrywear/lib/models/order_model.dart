@@ -34,7 +34,9 @@ class OrdersModel with ChangeNotifier {
         }
       }
     });
-    final shipping = shippingCost(subtotal);
+    final price = ClubPrice(subtotal, data['previousOrders'] as int? ?? 0);
+    final shipping = price.shipping;
+    if (price.level > 0) items.add(price.benefit);
     final gift = data['giftWrap'] == true;
     if (gift) {
       items.add('Poklon pakovanje: ${formatRsd(giftFee)}');
@@ -52,7 +54,7 @@ class OrdersModel with ChangeNotifier {
       delivery: data['delivery'],
       payment: data['payment'],
       shipping: shipping == 0 ? 'Besplatna' : formatRsd(shipping),
-      total: formatRsd(subtotal + shipping + (gift ? giftFee : 0)),
+      total: formatRsd(price.total + (gift ? giftFee : 0)),
     );
   }
 

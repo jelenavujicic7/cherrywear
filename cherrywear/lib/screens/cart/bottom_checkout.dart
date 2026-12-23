@@ -1,3 +1,7 @@
+import '../../services/pricing.dart' show ClubPrice;
+import '../../providers/order_provider.dart';
+import '../../services/local_orders.dart';
+
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -12,12 +16,31 @@ class CartBottomSheetWidget extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final email = context.watch<AccountSession>().user?.email;
+    if (email == null) return const SizedBox.shrink();
+    return StreamBuilder<int>(
+      key: ValueKey(email),
+      stream:
+          context.read<OrderProvider?>()?.orderCount() ??
+          LocalOrders.count(email).asStream(),
+      builder: (context, snapshot) {
+        if (snapshot.hasError) {
+          return const Text('Učitavanje pogodnosti nije uspelo.');
+        }
+        if (!snapshot.hasData) return const LinearProgressIndicator();
+        return _summary(context, snapshot.requireData);
+      },
+    );
+  }
+
+  Widget _summary(BuildContext context, int count) {
     final cart = context.watch<CartProvider>();
     final products = context.watch<ProductsProvider>();
     final subtotal = cart.getTotal(productsProvider: products);
-    final shipping = CartProvider.shippingFor(subtotal);
+    final price = ClubPrice(subtotal, count);
+    final shipping = price.shipping;
     final shippingLabel = shipping == 0 ? 'Besplatna' : formatRsd(shipping);
-    final total = subtotal + shipping;
+    final total = price.total;
     final theme = Theme.of(context);
     return Material(
       color: theme.colorScheme.surface,
@@ -50,7 +73,9 @@ class CartBottomSheetWidget extends StatelessWidget {
                     children: [const Text('Poštarina'), Text(shippingLabel)],
                   ),
                   Text(
-                    'Besplatna poštarina za porudžbine preko ${formatRsd(CartProvider.freeShippingThreshold)}.',
+                    price.level > 0
+                        ? price.benefit
+                        : 'Besplatna poštarina za porudžbine preko ${formatRsd(CartProvider.freeShippingThreshold)}.',
                     style: theme.textTheme.bodySmall?.copyWith(
                       color: theme.colorScheme.primary,
                     ),
@@ -91,6 +116,9 @@ class CartBottomSheetWidget extends StatelessWidget {
                                 builder: (_) => CheckoutScreen(
                                   user: user,
                                   shipping: shippingLabel,
+                                  benefit: price.level > 0
+                                      ? price.benefit
+                                      : null,
                                   total: total,
                                 ),
                               ),

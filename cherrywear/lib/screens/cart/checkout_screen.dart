@@ -17,10 +17,12 @@ class CheckoutScreen extends StatefulWidget {
     super.key,
     required this.user,
     required this.shipping,
+    this.benefit,
     required this.total,
   });
   final Account user;
   final String shipping;
+  final String? benefit;
   final num total;
 
   @override
@@ -78,6 +80,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
         created: DateTime.now(),
         items: [
           ...lines,
+          if (widget.benefit != null) widget.benefit!,
           if (giftWrap) giftLine,
           if (giftWrap && giftMessage.isNotEmpty)
             'Poruka za primaoca: $giftMessage',
@@ -302,6 +305,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                                   child: Text(line),
                                 ),
                               const Divider(),
+                              if (widget.benefit != null) Text(widget.benefit!),
                               if (giftWrap) Text(giftLine),
                               Text('Poštarina: ${widget.shipping}'),
                               Text(

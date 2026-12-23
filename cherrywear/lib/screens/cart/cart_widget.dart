@@ -112,7 +112,7 @@ class CartWidget extends StatelessWidget {
                   ),
                   if (cartModel.quantity > available(cartModel.size))
                     Text(
-                      'Dostupno: ${available(cartModel.size)}. Promenite količinu ili uklonite stavku.',
+                      'Tražena količina nije dostupna. Promenite količinu ili uklonite stavku.',
                       style: TextStyle(
                         color: Theme.of(context).colorScheme.error,
                       ),
@@ -134,7 +134,9 @@ class CartWidget extends StatelessWidget {
                           DropdownMenuItem(
                             value: size,
                             enabled: fits(size),
-                            child: Text('$size · ${available(size)} na stanju'),
+                            child: Text(
+                              fits(size) ? size : '$size · Nedostupno',
+                            ),
                           ),
                       ],
                       onChanged: cartProvider.saving

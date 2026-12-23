@@ -1,3 +1,4 @@
+import '../services/pricing.dart';
 import '../providers/order_provider.dart';
 
 import 'package:flutter/material.dart';
@@ -18,9 +19,7 @@ class LoyaltyCard extends StatelessWidget {
     return StreamBuilder<int>(
       key: ValueKey(email),
       stream:
-          context.read<OrderProvider?>()?.fetchOrder().map(
-            (rows) => rows.length,
-          ) ??
+          context.read<OrderProvider?>()?.orderCount() ??
           LocalOrders.count(email).asStream(),
       builder: (context, snapshot) {
         if (snapshot.hasError) {
@@ -33,7 +32,7 @@ class LoyaltyCard extends StatelessWidget {
   }
 
   Widget _card(BuildContext context, int count) {
-    final level = count < 5 ? 0 : (count < 11 ? 1 : 2);
+    final level = loyaltyLevel(count);
     final current = LoyaltyScreen.levels[level];
     final highest = level == 2;
     final target = level == 0 ? 5 : 11;

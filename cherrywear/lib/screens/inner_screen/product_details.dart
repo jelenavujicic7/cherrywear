@@ -255,12 +255,6 @@ class _ProductOptionsState extends State<_ProductOptions> {
                               _showSizeError = false;
                             }),
                     ),
-                    Text(
-                      provider.stock(widget.id, size: size) == 0
-                          ? 'Rasprodato'
-                          : '${provider.stock(widget.id, size: size)} kom.',
-                      style: theme.textTheme.labelSmall,
-                    ),
                   ],
                 ),
             ],
@@ -281,11 +275,7 @@ class _ProductOptionsState extends State<_ProductOptions> {
         ],
         const SizedBox(height: 16),
         Text(
-          stock > 0
-              ? (widget.isSet && selection.size == null
-                    ? 'Ukupno: $stock'
-                    : 'Dostupno: $stock')
-              : 'Rasprodato',
+          stock > 0 ? 'Na stanju' : 'Rasprodato',
           style: theme.textTheme.labelLarge?.copyWith(color: primary),
         ),
         const SizedBox(height: 8),
@@ -354,7 +344,7 @@ class _ProductOptionsState extends State<_ProductOptions> {
                         messenger.showSnackBar(
                           SnackBar(
                             content: Text(
-                              'Na stanju: $stock. U korpi: $already.',
+                              'Nema dovoljno artikala za izabranu količinu.',
                             ),
                           ),
                         );

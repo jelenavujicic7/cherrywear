@@ -27,7 +27,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
     }
     sending = true;
     var message =
-        'Ako nalog postoji, link za promenu lozinke stići će na vaš e-mail.';
+        'Ako nalog postoji, link za promenu lozinke stići će na vaš e-mail. Proverite i folder Spam.';
     try {
       await FirebaseAuth.instance.sendPasswordResetEmail(email: address.trim());
     } on FirebaseAuthException catch (error) {

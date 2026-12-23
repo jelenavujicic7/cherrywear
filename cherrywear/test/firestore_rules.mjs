@@ -128,7 +128,7 @@ await check('shop','banners/2',403,{image:str('test')});
 const write = (path,fields) => ({update:{name:base.split('/v1/')[1]+path,fields},
   updateMask:{fieldPaths:Object.keys(fields)}});
 const obj = fields => ({mapValue:{fields}});
-const sale = {orderId:str('sale'),userId:str('a'),userEmail:str('a@example.org'),
+const sale = {previousOrders:{integerValue:"0"},orderId:str('sale'),userId:str('a'),userEmail:str('a@example.org'),
   delivery:str('Ana, Adresa 1'),payment:str('Gotovina pouzećem'),giftWrap:{booleanValue:false},
   giftMessage:str(''),status:str('U obradi')};
 const line = {productTitle:item.productTitle,productPrice:item.productPrice,
@@ -139,14 +139,19 @@ const purchase = (row,change=quantity)=>[
   {...write('orders/sale',{...sale,lines:obj({top:obj(row)})}),
     updateTransforms:[{fieldPath:'orderDate',setToServerValue:'REQUEST_TIME'}]},
   write('products/top',{...change,lastOrderId:str('sale')}),
-  write('users/a',{userCart:list()})];
+  write('users/a',{userCart:list(),orderCount:{integerValue:'1'},lastOrderId:str('sale')})];
 const buy = (writes,status=403)=>check('a','checkout',status,writes,'POST',true);
 await buy(purchase({...line,productPrice:str('1 RSD')}));
 await buy(purchase({...line,sizes:bySize(0,1,1)}));
 await buy(purchase(line).slice(1));
 await buy(purchase(line).slice(0,2));
 await buy(purchase(line).filter((_,i)=>i!==1));
+const fake = purchase(line);
+fake[0].update.fields.previousOrders={integerValue:'11'};
+await buy(fake);
+await buy(purchase(line).slice(2));
 await buy(purchase(line),200);
+await buy([write('users/a',{orderCount:{integerValue:'2'},lastOrderId:str('sale')})]);
 await buy(purchase(line));
 await check('shop','orders/sale',200);
 await check('b','orders/sale',403);
@@ -160,6 +165,6 @@ await buy([
     lines:obj(Object.fromEntries(ids.map(id=>[id,obj(line)])))}),
     updateTransforms:[{fieldPath:'orderDate',setToServerValue:'REQUEST_TIME'}]},
   ...ids.map(id=>write('products/'+id,{...quantity,lastOrderId:str('full')})),
-  write('users/a',{userCart:list()})
+  write('users/a',{userCart:list(),orderCount:{integerValue:'1'},lastOrderId:str('full')})
 ],200);
 console.log(checks+' checks passed');
